@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import { remainingParts } from '../_services/verification.service';
+import { remainingParts } from '../services/vote.service';
 
 /** Re-renders every minute for the countdowns. */
 export function useNow(): number {

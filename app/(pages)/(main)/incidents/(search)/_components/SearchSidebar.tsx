@@ -2,9 +2,8 @@ import { useState, useEffect, useMemo, useCallback, memo } from 'react';
 
 import { Input } from '@/components/ui/input';
 import { useTranslation } from 'react-i18next';
-import { useIncidentSearch, INCIDENT_SEARCH_ALL_STATUSES, incidentSearchSelectValue } from '../_context/IncidentSearchContext';
+import { useIncidentSearch } from '../_context/IncidentSearchContext';
 import { useDebounce } from '@/hooks/useDebounce';
-import { STATUS } from '@/constants/status';
 import {
   Select,
   SelectContent,
@@ -13,9 +12,8 @@ import {
   SelectValue,
   MultiSelect,
 } from '@/components/ui/select';
-import { Button } from '@/components/client/shared/Button';
 import { Field, FieldLabel } from '@/components/ui/field';
-import { TbZoomReset, TbZoom } from 'react-icons/tb';
+import { TbZoom } from 'react-icons/tb';
 import { useRouter, usePathname, useSearchParams } from '@/libs/router';
 import { SEVERITY_LEVEL } from '@/constants/severity';
 
@@ -36,12 +34,6 @@ const severityOptions = ([1, 2, 3, 4, 5] as const).map((value) => ({
   label: SEVERITY_LEVEL[value].label,
   value: String(value),
 }));
-
-const statusOptions = [
-  { label: 'To do', value: STATUS.TODO.toString() },
-  { label: 'In progress', value: STATUS.IN_PROGRESS.toString() },
-  { label: 'Completed', value: STATUS.COMPLETED.toString() },
-];
 
 export const SearchSidebar = memo(function SearchSidebar() {
   const { t } = useTranslation();
@@ -81,16 +73,6 @@ export const SearchSidebar = memo(function SearchSidebar() {
     }
   }, [debouncedSearchValue, filters.search, setFilters, updateURL]);
 
-  const handleStatusChange = useCallback(
-    (value: string) => {
-      const statuses =
-        value === 'all' ? [...INCIDENT_SEARCH_ALL_STATUSES] : [Number(value)];
-      setFilters({ statuses });
-      updateURL('status', value);
-    },
-    [setFilters, updateURL],
-  );
-
   const handleWasteTypeChange = useCallback(
     (values: string[]) => {
       const wasteType = values.join(',');
@@ -129,9 +111,9 @@ export const SearchSidebar = memo(function SearchSidebar() {
 
   const renderFormFields = useCallback(() => {
     return (
-      <div className="space-y-6">
+      <div className="flex flex-col gap-4 md:flex-row md:flex-wrap md:items-end">
         {/* Text Search */}
-        <Field>
+        <Field className="md:min-w-[240px] md:flex-1">
           <FieldLabel className="text-foreground-tertiary font-display-3">
             {t('Keywords')}
           </FieldLabel>
@@ -146,29 +128,8 @@ export const SearchSidebar = memo(function SearchSidebar() {
           </div>
         </Field>
 
-        {/* Status Filter */}
-        <Field>
-          <FieldLabel className="text-foreground-tertiary font-display-3">{t('Status')}</FieldLabel>
-          <Select
-            value={incidentSearchSelectValue(filters.statuses)}
-            onValueChange={handleStatusChange}
-          >
-            <SelectTrigger className="w-full border-1 border-[rgba(136,122,71,0.5)] focus-visible:ring-3 focus-visible:ring-[rgba(136,122,71,0.5)]/50 bg-white/50">
-              <SelectValue placeholder={t('Select status')} />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="all">{t('All Statuses')}</SelectItem>
-              {statusOptions.map((opt) => (
-                <SelectItem key={opt.value} value={opt.value}>
-                  {t(opt.label)}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-        </Field>
-
         {/* Waste Type Filter */}
-        <Field>
+        <Field className="md:w-[200px] md:shrink-0">
           <FieldLabel className="text-foreground-tertiary font-display-3">
             {t('Waste Type')}
           </FieldLabel>
@@ -182,7 +143,7 @@ export const SearchSidebar = memo(function SearchSidebar() {
         </Field>
 
         {/* Condition Filter */}
-        <Field>
+        <Field className="md:w-[200px] md:shrink-0">
           <FieldLabel className="text-foreground-tertiary font-display-3">
             {t('Condition')}
           </FieldLabel>
@@ -205,7 +166,7 @@ export const SearchSidebar = memo(function SearchSidebar() {
         </Field>
 
         {/* Severity Filter */}
-        <Field>
+        <Field className="md:w-[200px] md:shrink-0">
           <FieldLabel className="text-foreground-tertiary font-display-3">
             {t('Severity')}
           </FieldLabel>
@@ -243,10 +204,8 @@ export const SearchSidebar = memo(function SearchSidebar() {
   }, [
     t,
     searchValue,
-    filters.statuses,
     filters.condition,
     filters.severity_level,
-    handleStatusChange,
     selectedWasteTypes,
     handleWasteTypeChange,
     handleConditionChange,
@@ -255,7 +214,7 @@ export const SearchSidebar = memo(function SearchSidebar() {
   ]);
 
   return (
-    <aside className="w-full lg:w-[320px] lg:sticky lg:self-start lg:top-[148px] lg:max-h-[calc(100vh-168px)] lg:overflow-y-auto z-[40] space-y-2 p-6 border border-[rgba(136,122,71,0.5)] rounded-[10px] bg-white/80 shadow-sm ring-1 ring-white/5 h-fit">
+    <aside className="w-full p-4 md:p-6 border border-[rgba(136,122,71,0.5)] rounded-[10px] bg-white/80 shadow-sm ring-1 ring-white/5 h-fit">
       {/* <div>
         <h3 className="font-display-3 text-button-accent ">{t('Search Incidents')}</h3>
       </div> */}

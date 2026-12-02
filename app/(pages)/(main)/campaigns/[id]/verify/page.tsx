@@ -4,7 +4,6 @@ import { TbArrowLeft } from 'react-icons/tb';
 
 import { useCampaignVerification } from '@/apis/campaign/getCampaignVerification';
 import type { IMeetingPointView, IVerificationTrashPoint } from '@/apis/campaign/models/verification';
-import { Breadcrumbs } from '@/components/client/shared/Breadcrumbs';
 import { InfoTooltip } from '@/components/ui/InfoTooltip';
 import { Skeleton } from '@/components/ui/skeleton';
 import { apiErrorMessage } from '@/constants/apiErrorMessages';
@@ -17,11 +16,10 @@ import { CampaignDetailProvider } from '../_context/CampaignDetailContext';
 import { useCampaignDetail } from '../_hooks/useCampaignDetail';
 import { useReportTitle } from '../_hooks/useReportTitle';
 import { MeetingPointCard } from './_components/MeetingPointCard';
-import { useNow } from './_hooks/useCountdown';
+import { useNow } from '@/modules/MeetingPointVote';
 import { useVerifyFocus } from './_hooks/useVerifyFocus';
 import { CANNOT_VOTE_LABEL } from './_services/verification.service';
 import { CampaignNotFound } from '../_components/CampaignNotFound';
-import { campaignCrumbs } from '../_services/breadcrumbs';
 
 /**
  * Result verification of a campaign marked done (Layers 2 and 3), per meeting point: its waste
@@ -57,18 +55,11 @@ function VerifyBody() {
   const focusPoint = useVerifyFocus(focusPointParam, focusReport, view?.meeting_points);
 
   const campaignTitle = campaign ? localizedTitle(campaign).trim() || t('Campaign') : t('Campaign');
-  const breadcrumbs = campaignCrumbs(campaignId, campaignTitle, {
-    label: 'Verify the result',
-    path: `/campaigns/${campaignId}/verify`,
-    type: 'page',
-  });
-
   const completed = view?.campaign_status === CAMPAIGN_STATUS.COMPLETED;
 
   return (
     <div className="max-w-5xl mx-auto w-full px-4 lg:px-8 pb-10 animate-in fade-in duration-500">
-      <Breadcrumbs breadcrumbs={breadcrumbs} />
-      <div className="flex flex-col gap-5 pt-5">
+      <div className="flex flex-col gap-5">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div className="flex flex-col gap-1">
             <div className="flex items-center gap-2">

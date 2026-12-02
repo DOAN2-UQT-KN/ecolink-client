@@ -15,6 +15,7 @@ import { STATUS } from "@/constants/status";
 import { useLocalizedDisplay } from "@/hooks/useLocalizedDisplay";
 import { RoleBadge } from "@/components/ui/RoleBadge";
 import useOrgContextStore from "@/stores/useOrgContextStore";
+import { Link } from "@/libs/router";
 import { Pill } from "@/components/ui/Pill";
 
 const defaultPagination = { current: 1, pageSize: 10 };
@@ -213,10 +214,15 @@ const DataTableComponent = memo(function DataTableComponent() {
           total: total,
         }}
         onChange={handleTableChange}
-        emptyText={t("No organizations yet")}
+        emptyText={t("You are not a member of any organization yet")}
         filter={<FormFilter />}
         onRowClick={handleRowClick}
       />
+      {!isLoading && organizations.length === 0 && (
+        <Link href="/organizations" className="mt-4 inline-block text-sm font-medium text-button-accent hover:underline">
+          {t("Explore organizations")}
+        </Link>
+      )}
     </div>
   );
 });

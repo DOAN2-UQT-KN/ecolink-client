@@ -33,6 +33,7 @@ const API_ERROR_MESSAGES: Record<string, string> = {
   SOS_RATE_LIMIT: "You can send at most 3 SOS per hour",
   SOS_DETAILS_INVALID: "The SOS details are incomplete or invalid",
   SOS_PHOTO_REQUIRED: "A hazardous-waste SOS needs at least one photo",
+  CAMPAIGN_THANKS_NOT_ALLOWED: "Only a completed campaign can be thanked",
   SOS_ALREADY_RESPONDING: "You are already on the way to another SOS; cancel it first",
   SOS_CLOSED: "This SOS is already closed",
   SOS_RESPOND_NOT_ALLOWED: "You cannot respond to this SOS",

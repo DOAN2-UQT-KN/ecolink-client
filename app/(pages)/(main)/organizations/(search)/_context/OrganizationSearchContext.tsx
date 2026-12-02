@@ -6,12 +6,9 @@ import React, {
   useEffect,
   useContext,
 } from 'react';
-import { usePathname, useRouter, useSearchParams } from '@/libs/router';
 import { useGetOrganizations } from '@/apis/organization/getOrganizations';
-import { useGetMyOrganizations } from '@/apis/organization/getMyOrganizations';
 import type { IOrganization } from '@/apis/organization/models/organization';
 import type { IGetOrganizationsRequest } from '@/apis/organization/models/getOrganizations';
-import type { IGetMyOrganizationsRequest } from '@/apis/organization/models/getMyOrganizations';
 import { STATUS } from '@/constants/status';
 import useGetParam from '@/hooks/useGetParam';
 
@@ -27,8 +24,6 @@ function parseSortOrder(
   return 'desc';
 }
 
-export type OrganizationSearchViewMode = 'explore' | 'mine';
-
 interface OrganizationSearchContextType {
   organizations: IOrganization[];
   isLoading: boolean;
@@ -38,8 +33,6 @@ interface OrganizationSearchContextType {
     pageSize: number;
   };
   setPagination: (pagination: { current: number; pageSize: number }) => void;
-  viewMode: OrganizationSearchViewMode;
-  setViewMode: (mode: OrganizationSearchViewMode) => void;
   filters: Pick<IGetOrganizationsRequest, 'search' | 'sort_by' | 'sort_order'>;
   setFilters: (
     filters: Partial<Pick<IGetOrganizationsRequest, 'search' | 'sort_by' | 'sort_order'>>,
@@ -53,32 +46,10 @@ export const OrganizationSearchContext = createContext<OrganizationSearchContext
 );
 
 export const OrganizationSearchProvider = ({ children }: { children: ReactNode }) => {
-  const router = useRouter();
-  const pathname = usePathname();
-  const searchParams = useSearchParams();
-
   const [pagination, setPagination] = useState({
     current: 1,
     pageSize: 12,
   });
-
-  const urlTab = useGetParam<string>('tab', 'string', undefined);
-  const viewMode: OrganizationSearchViewMode = urlTab === 'mine' ? 'mine' : 'explore';
-
-  const setViewMode = useCallback(
-    (mode: OrganizationSearchViewMode) => {
-      const params = new URLSearchParams(searchParams.toString());
-      if (mode === 'mine') {
-        params.set('tab', 'mine');
-      } else {
-        params.delete('tab');
-      }
-      const qs = params.toString();
-      router.replace(qs ? `${pathname}?${qs}` : pathname, { scroll: false });
-      setPagination((prev) => ({ ...prev, current: 1 }));
-    },
-    [pathname, router, searchParams],
-  );
 
   const urlSearch = useGetParam<string>('search', 'string', '');
   const urlSortBy = useGetParam<string>('sort_by', 'string', undefined);
@@ -134,25 +105,7 @@ export const OrganizationSearchProvider = ({ children }: { children: ReactNode }
     status: STATUS.ACTIVE,
   };
 
-  const myListRequest: IGetMyOrganizationsRequest = {
-    page: pagination.current,
-    limit: pagination.pageSize,
-    search: filters.search?.trim() || undefined,
-    sort_by: filters.sort_by,
-    sort_order: filters.sort_order,
-    status: STATUS.ACTIVE,
-  };
-
-  const exploreQuery = useGetOrganizations(listRequest, {
-    enabled: viewMode === 'explore',
-  });
-  const myQuery = useGetMyOrganizations(myListRequest, {
-    enabled: viewMode === 'mine',
-  });
-
-  const data = viewMode === 'mine' ? myQuery.data : exploreQuery.data;
-  const isLoading = viewMode === 'mine' ? myQuery.isLoading : exploreQuery.isLoading;
-  const refetch = viewMode === 'mine' ? myQuery.refetch : exploreQuery.refetch;
+  const { data, isLoading, refetch } = useGetOrganizations(listRequest);
 
   const organizations = React.useMemo(() => data?.data?.organizations ?? [], [data]);
 
@@ -165,8 +118,6 @@ export const OrganizationSearchProvider = ({ children }: { children: ReactNode }
       total,
       pagination,
       setPagination: handleSetPagination,
-      viewMode,
-      setViewMode,
       filters,
       setFilters,
       resetFilters,
@@ -178,8 +129,6 @@ export const OrganizationSearchProvider = ({ children }: { children: ReactNode }
       total,
       pagination,
       handleSetPagination,
-      viewMode,
-      setViewMode,
       filters,
       setFilters,
       resetFilters,

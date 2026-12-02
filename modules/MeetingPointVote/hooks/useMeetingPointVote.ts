@@ -3,24 +3,36 @@ import { useTranslation } from 'react-i18next';
 
 import { useUnvoteMeetingPoint } from '@/apis/campaign/unvoteMeetingPoint';
 import { useVoteMeetingPoint } from '@/apis/campaign/voteMeetingPoint';
-import type {
-  IMeetingPointView,
-  IVerificationTrashPoint,
-  MeetingPointVoteValue,
-} from '@/apis/campaign/models/verification';
+import { useQueryClient } from '@tanstack/react-query';
+import type { MeetingPointVoteValue } from '@/apis/campaign/models/verification';
 import { uploadToCloudinary } from '@/libs/cloudinary';
 import { getCurrentPosition } from '@/libs/geo';
 import showMessage, { MessageLevel, MessageType } from '@/utils/showMessage';
-import { buildVotePayload, downVoteError, initialFlagged } from '../_services/verification.service';
-import { refreshCampaign } from '../../../_services/campaignCache.service';
+import {
+  buildVotePayload,
+  downVoteError,
+  initialFlagged,
+  type VotablePoint,
+  type VotableTrashPoint,
+} from '../services/vote.service';
 
-/** The viewer's "clean" / "not clean" vote on one meeting point, and the "not clean" form. */
+/**
+ * The viewer's "clean" / "not clean" vote on one meeting point, and the "not clean" form. Used by
+ * the verification page and the feed; `onChanged` runs after a vote is saved or taken back.
+ */
 export function useMeetingPointVote(
   campaignId: string,
-  point: IMeetingPointView,
-  cleaned: IVerificationTrashPoint[],
+  point: VotablePoint,
+  cleaned: VotableTrashPoint[],
+  onChanged?: () => void,
 ) {
   const { t } = useTranslation('common');
+  const queryClient = useQueryClient();
+  // The server may decide the campaign (status change) after a vote: refetch it.
+  const refreshCampaign = (id: string) => {
+    void queryClient.invalidateQueries({ queryKey: ['campaign', id] });
+    onChanged?.();
+  };
   const [downOpen, setDownOpen] = useState(false);
   const [note, setNote] = useState('');
   const [photoUrl, setPhotoUrl] = useState<string | null>(null);

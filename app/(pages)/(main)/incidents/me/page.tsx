@@ -1,10 +1,6 @@
 import React from "react";
 import DataTable from "./_components/DataTable";
 import StatsCards from "./_components/StatsCards";
-import {
-  Breadcrumbs,
-  BreadcrumbItemProps,
-} from "@/components/client/shared/Breadcrumbs";
 import { useTranslation } from "react-i18next";
 import { IncidentMeProvider } from "./_context/IncidentMeContext";
 import { Button } from "@/components/client/shared/Button";
@@ -15,14 +11,6 @@ function MyIncidentsPage() {
   const { t } = useTranslation();
   const router = useRouter();
 
-  const breadcrumbs: BreadcrumbItemProps[] = React.useMemo(
-    () => [
-      { label: t("Home"), path: "/", type: "link" },
-      { label: t("My incidents"), path: "/incidents/me", type: "page" },
-    ],
-    [t],
-  );
-
   const handleCreateReport = React.useCallback(() => {
     router.push("/incidents/create");
   }, [router]);
@@ -30,8 +18,6 @@ function MyIncidentsPage() {
   return (
     <IncidentMeProvider>
       <div className="">
-        <Breadcrumbs breadcrumbs={breadcrumbs} />
-
         <div className="w-full flex items-center justify-end">
           <Button
             variant="brown"

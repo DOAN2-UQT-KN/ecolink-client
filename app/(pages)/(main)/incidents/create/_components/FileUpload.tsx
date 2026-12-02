@@ -4,14 +4,9 @@ import { IoDocumentAttachOutline } from "react-icons/io5";
 import { BiTrash, BiPlus } from "react-icons/bi";
 import { TbCamera } from "react-icons/tb";
 import { useFormContext } from "react-hook-form";
-import {
-  IncidentFormValues,
-  IncidentImage,
-  MAX_INCIDENT_IMAGES,
-} from "../_services/incident.service";
+import { IncidentFormValues, MAX_INCIDENT_IMAGES, useReportImages } from "@/modules/ReportComposer";
 import { Image as AntdImage } from "antd";
-import { memo, useRef, useState, useCallback, useEffect } from "react";
-import showMessage, { MessageLevel, MessageType } from "@/utils/showMessage";
+import { memo, useEffect, useState } from "react";
 import { FaEye } from "react-icons/fa";
 import {
   Tooltip,
@@ -19,11 +14,9 @@ import {
   TooltipTrigger,
 } from "@/components/ui/tooltip";
 import { FieldError } from "@/components/ui/field";
-import { compressImage } from "@/libs/compressImage";
 import { cn } from "@/libs/utils";
 import { InfoTooltip } from "@/components/ui/InfoTooltip";
 import { Pill } from "@/components/ui/Pill";
-import { useCreateCapture } from "@/apis/incident/createCapture";
 
 const ImagePreviewItem = memo(function ImagePreviewItem({
   image,
@@ -99,29 +92,19 @@ const ImagePreviewItem = memo(function ImagePreviewItem({
 
 const FileUpload = memo(function FileUpload() {
   const { t } = useTranslation();
-  const { watch, setValue, register, formState: { errors } } = useFormContext<IncidentFormValues>();
-  const images = watch("images") || [];
-  const fileInputRef = useRef<HTMLInputElement>(null);
-  const cameraInputRef = useRef<HTMLInputElement>(null);
-  const [compressing, setCompressing] = useState(false);
-  const { mutateAsync: createCapture } = useCreateCapture();
-  // Session requested when "Take photo" is pressed, used by the photo that comes back.
-  const capturePromiseRef = useRef<Promise<IncidentImage["capture"] | undefined> | null>(null);
+  const form = useFormContext<IncidentFormValues>();
+  const { register, formState: { errors } } = form;
+  const {
+    images,
+    compressing,
+    fileInputRef,
+    cameraInputRef,
+    openCamera,
+    handleFileChange,
+    removeImage,
+    clearAll,
+  } = useReportImages(form);
   const hasLibraryImage = images.some((image) => !image.capture);
-
-  const openCamera = useCallback(() => {
-    capturePromiseRef.current = createCapture()
-      .then((res) => ({ id: res.data.capture_id, expiresAt: res.data.expires_at, upload: res.data.upload }))
-      .catch(() => {
-        showMessage({
-          type: MessageType.Toast,
-          level: MessageLevel.Info,
-          title: t("Live capture is unavailable, the photo will be added as a library photo"),
-        });
-        return undefined;
-      });
-    cameraInputRef.current?.click();
-  }, [createCapture, t]);
 
   useEffect(() => {
     register("images", {
@@ -131,74 +114,9 @@ const FileUpload = memo(function FileUpload() {
     });
   }, [register, t]);
 
-  const handleFileChange = useCallback(
-    async (e: React.ChangeEvent<HTMLInputElement>) => {
-      const files = e.target.files;
-      if (!files || files.length === 0) return;
-
-      const remainingSlots = MAX_INCIDENT_IMAGES - images.length;
-      if (remainingSlots <= 0) {
-        showMessage({ type: MessageType.Toast, level: MessageLevel.Error, title: t("Maximum 10 images allowed.") });
-        return;
-      }
-
-      const filesToProcess = Array.from(files).slice(0, remainingSlots);
-      if (files.length > remainingSlots) {
-        showMessage({
-          type: MessageType.Toast,
-          level: MessageLevel.Warning,
-          title: t("Only {{count}} images were added because of the limit.", {
-            count: remainingSlots,
-          }),
-        });
-      }
-
-      setCompressing(true);
-      const compressionPromises = filesToProcess.map((file) =>
-        compressImage(file),
-      );
-
-      try {
-        const compressed = await Promise.all(compressionPromises);
-        // A session is single-use: only the first photo from the camera input gets it.
-        const fromCamera = e.target === cameraInputRef.current;
-        const capture = fromCamera ? await capturePromiseRef.current : undefined;
-        capturePromiseRef.current = null;
-        const newImages: IncidentImage[] = compressed.map((source, i) =>
-          i === 0 && capture ? { source, capture } : { source },
-        );
-        setValue("images", [...images, ...newImages], {
-          shouldDirty: true,
-          shouldValidate: true,
-        });
-      } catch (error) {
-        console.error("Error compressing files:", error);
-        showMessage({ type: MessageType.Toast, level: MessageLevel.Error, title: t("Failed to compress some images.") });
-      } finally {
-        setCompressing(false);
-        e.target.value = "";
-      }
-    },
-    [images, setValue, t],
-  );
-
-  const removeImage = useCallback(
-    (index: number) => {
-      const updatedImages = images.filter((_, i) => i !== index);
-      setValue("images", updatedImages, {
-        shouldDirty: true,
-        shouldValidate: true,
-      });
-    },
-    [images, setValue],
-  );
-
   // specs/011 FR-024: library photos may be sent to an external reverse image search.
   const libraryNote = t("Library photos may be checked against an external image search service. Use the in-app camera when you can.");
 
-  const clearAll = useCallback(() => {
-    setValue("images", [], { shouldDirty: true, shouldValidate: true });
-  }, [setValue]);
 
   return (
     <div

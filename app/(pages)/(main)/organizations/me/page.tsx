@@ -1,9 +1,5 @@
 import React from "react";
 import DataTable from "./_components/DataTable";
-import {
-  Breadcrumbs,
-  BreadcrumbItemProps,
-} from "@/components/client/shared/Breadcrumbs";
 import { useTranslation } from "react-i18next";
 import { OrganizationMeProvider } from "./_context/OrganizationMeContext";
 import { Button } from "@/components/client/shared/Button";
@@ -14,18 +10,6 @@ function MyOrganizationsPage() {
   const { t } = useTranslation();
   const router = useRouter();
 
-  const breadcrumbs: BreadcrumbItemProps[] = React.useMemo(
-    () => [
-      { label: t("Home"), path: "/", type: "link" },
-      {
-        label: t("My organizations"),
-        path: "/organizations/me",
-        type: "page",
-      },
-    ],
-    [t],
-  );
-
   const handleCreateOrganization = React.useCallback(() => {
     router.push("/organizations/apply");
   }, [router]);
@@ -33,8 +17,6 @@ function MyOrganizationsPage() {
   return (
     <OrganizationMeProvider>
       <div className="">
-        <Breadcrumbs breadcrumbs={breadcrumbs} />
-
         <div className="w-full flex items-center justify-end">
           <Button
             variant="brown"

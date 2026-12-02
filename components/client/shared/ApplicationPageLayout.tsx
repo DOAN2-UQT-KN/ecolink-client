@@ -1,10 +1,6 @@
 import { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 
-import {
-  Breadcrumbs,
-  BreadcrumbItemProps,
-} from "@/components/client/shared/Breadcrumbs";
 import { Button } from "@/components/client/shared/Button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Link } from "@/libs/router";
@@ -13,18 +9,15 @@ import { cn } from "@/libs/utils";
 export const stepCardClassName =
   "rounded-[10px] border border-[rgba(136,122,71,0.5)] bg-white/80 px-[24px] py-[28px] shadow-sm lg:px-[30px] lg:py-[35px]";
 
-/** Breadcrumbs plus the single card the submitted and tracking pages live in. */
+/** The single card the submitted and tracking pages live in. */
 export function ApplicationPageLayout({
-  breadcrumbs,
   children,
 }: {
-  breadcrumbs: BreadcrumbItemProps[];
   children: ReactNode;
 }) {
   return (
     <div className="w-full h-full">
-      <Breadcrumbs breadcrumbs={breadcrumbs} />
-      <div className="flex justify-center pt-5 animate-in fade-in slide-in-from-top-4 duration-500">
+      <div className="flex justify-center animate-in fade-in slide-in-from-top-4 duration-500">
         <div
           className={cn(stepCardClassName, "flex w-full max-w-4xl flex-col gap-6")}
         >

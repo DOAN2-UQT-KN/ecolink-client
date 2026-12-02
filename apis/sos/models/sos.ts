@@ -78,6 +78,9 @@ export interface ISosSummary {
   shift_id?: string | null;
   campaign_title?: string;
   reporter_role?: SosRole | null;
+  /** Public: where it was raised, and its short description (specs/019). */
+  meeting_point_name?: string | null;
+  description?: string | null;
   resolved_at?: string | null;
   resolution_code?: SosResolutionCode | null;
   /** Only for admins and the campaign team; null for everyone else. */

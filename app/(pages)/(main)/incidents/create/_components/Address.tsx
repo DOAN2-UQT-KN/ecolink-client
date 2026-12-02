@@ -21,7 +21,7 @@ import { useTranslation } from "react-i18next";
 import { cn } from "@/libs/utils";
 import { AddressSearchField } from "@/components/form/AddressSearchField";
 import { toast } from "sonner";
-import type { IncidentFormValues } from "../_services/incident.service";
+import type { IncidentFormValues } from "@/modules/ReportComposer";
 
 const AddressMap = dynamic(() => import("@/modules/AddressMap"), {
   ssr: false,

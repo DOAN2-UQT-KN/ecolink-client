@@ -1,11 +1,8 @@
-import { useEffect, useMemo } from "react";
+import { useEffect } from "react";
 import { useParams, usePathname, useRouter, useSearchParams } from "@/libs/router";
 import { useGetReportDetail } from "@/apis/incident/getReportDetail";
-import ReportDetailCard from "@/modules/ReportDetailCard/ReportDetailCard";
-import {
-  Breadcrumbs,
-  BreadcrumbItemProps,
-} from "@/components/client/shared/Breadcrumbs";
+import { ReportPost } from "@/app/(pages)/(main)/(hompage)/_components/feed/ReportPost";
+import { incidentToFeedReport } from "@/app/(pages)/(main)/(hompage)/_services/feed.service";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { verificationStep } from "@/constants/reportVerification";
@@ -50,24 +47,10 @@ const IncidentDetailPage = () => {
     // eslint-disable-next-line react-hooks/exhaustive-deps -- only when the link turns stale
   }, [staleTab]);
 
-  const breadcrumbs: BreadcrumbItemProps[] = useMemo(
-    () => [
-      { label: t("Home"), path: "/", type: "link" },
-      { label: t("My incidents"), path: "/incidents/me", type: "link" },
-      {
-        label: incident?.title || t("Incident Detail"),
-        path: `/incidents/${id}`,
-        type: "page",
-      },
-    ],
-    [t, incident, id],
-  );
-
   if (isLoading) {
     return (
       <div className={PAGE_CLASS}>
-        <Breadcrumbs breadcrumbs={breadcrumbs} />
-        <div className="space-y-4 pt-5">
+        <div className="space-y-4">
           <Skeleton className="h-10 w-full sm:w-64 rounded-[8px]" />
           <Skeleton className="h-96 w-full rounded-[10px]" />
         </div>
@@ -81,14 +64,12 @@ const IncidentDetailPage = () => {
   }
 
   const card = (
-    <ReportDetailCard incident={incident} isExpanded linkToDetail={false} className="mx-0 max-w-none" />
+    <ReportPost item={incidentToFeedReport(incident)} detail={incident} />
   );
 
   return (
     <div className={`${PAGE_CLASS} animate-in fade-in duration-500`}>
-      <Breadcrumbs breadcrumbs={breadcrumbs} />
-
-      <div className="pt-5">
+      <div>
         {showTabs ? (
           <Tabs value={tab} onValueChange={(v) => replaceTab(v === "moderation" ? v : null)}>
             <TabsList className="w-full sm:w-auto border border-[rgba(136,122,71,0.5)] rounded-[8px] bg-background-primary/10 mb-4">

@@ -22,7 +22,6 @@ import showMessage, { MessageLevel, MessageType } from '@/utils/showMessage';
 
 import { ShiftFillBar } from './ShiftFillBar';
 import { dayLabel, hhmm } from '@/utils/campaignLabels';
-import { refreshCampaign } from '../../_services/campaignCache.service';
 
 const overlaps = (a: IRegistrationOptionShift, b: IRegistrationOptionShift) =>
   new Date(a.start_at).getTime() < new Date(b.end_at).getTime() &&
@@ -55,10 +54,16 @@ export const JoinShiftsDialog = memo(function JoinShiftsDialog({
   campaignId,
   open,
   onOpenChange,
+  initialShiftIds,
+  onRegistered,
 }: {
   campaignId: string;
   open: boolean;
   onOpenChange: (open: boolean) => void;
+  /** Shifts already picked where the dialog was opened from (the feed's shift grid). */
+  initialShiftIds?: string[];
+  /** After the shifts were saved. */
+  onRegistered?: (shiftIds: string[]) => void;
 }) {
   const { t } = useTranslation();
   const queryClient = useQueryClient();
@@ -79,7 +84,16 @@ export const JoinShiftsDialog = memo(function JoinShiftsDialog({
   if (source !== seen) {
     setSeen(source);
     if (source) {
-      setTicked(held.length > 0 ? held : shifts.length === 1 ? [shifts[0].id] : []);
+      const picked = (initialShiftIds ?? []).filter((id) => shifts.some((s) => s.id === id));
+      setTicked(
+        picked.length > 0
+          ? [...new Set([...held, ...picked])]
+          : held.length > 0
+            ? held
+            : shifts.length === 1
+              ? [shifts[0].id]
+              : [],
+      );
       setAccepted(false);
     }
   }
@@ -97,8 +111,9 @@ export const JoinShiftsDialog = memo(function JoinShiftsDialog({
               ? t('Your shifts were updated')
               : t('You registered for {{n}} shift(s)', { n: result.shift_ids.length }),
       });
-      refreshCampaign(campaignId);
+      void queryClient.invalidateQueries({ queryKey: ['campaign', campaignId] });
       void queryClient.invalidateQueries({ queryKey: ['campaign-registrations', campaignId] });
+      onRegistered?.(result.shift_ids);
       onOpenChange(false);
     },
   });

@@ -7,33 +7,13 @@ import { IncidentProvider } from "./_context/IncidentContext";
 import { useIncident } from "./_hooks/useIncident";
 import { Button } from "@/components/client/shared/Button";
 
-import {
-  Breadcrumbs,
-  BreadcrumbItemProps,
-} from "@/components/client/shared/Breadcrumbs";
 import { useTranslation } from "react-i18next";
-import { useCallback, useEffect, useState } from "react";
-import { cn } from "@/libs/utils";
+import { useCallback } from "react";
 import showMessage, { MessageLevel, MessageType } from "@/utils/showMessage";
-
-const breadcrumbs: BreadcrumbItemProps[] = [
-  { label: "Home", path: "/", type: "link" },
-  { label: "My incidents", path: "/incidents/me", type: "link" },
-  { label: "Create", path: "/incidents/create", type: "page" },
-];
 
 function CreateIncidentContent() {
   const { t } = useTranslation("common");
   const { form, onSubmit, isPending, isUploading } = useIncident();
-  const [isScrolled, setIsScrolled] = useState(false);
-
-  useEffect(() => {
-    const handleScroll = () => {
-      setIsScrolled(window.scrollY > 10);
-    };
-    window.addEventListener("scroll", handleScroll);
-    return () => window.removeEventListener("scroll", handleScroll);
-  }, []);
 
   const handleCreate = useCallback(() => {
     form.handleSubmit(onSubmit, (validationErrors) => {
@@ -59,18 +39,10 @@ function CreateIncidentContent() {
 
   return (
     <div className="w-full h-full">
-      <div
-        className={cn(
-          "sticky top-0 z-[45] bg-background-primary pb-4 -mx-4 px-4 lg:-mx-20 lg:px-20",
-          isScrolled ? "pt-[100px]" : "pt-0",
-        )}
-      >
-        <Breadcrumbs breadcrumbs={breadcrumbs} />
-      </div>
       {/* Main panel */}
       <div
         className={`
-          flex flex-col gap-[30px] w-full h-full pt-5
+          flex flex-col gap-[30px] w-full h-full
         `}
       >
         <div className="md:grid md:grid-cols-2 flex flex-col gap-[30px] w-full h-full">

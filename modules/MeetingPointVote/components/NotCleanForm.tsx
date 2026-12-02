@@ -1,13 +1,12 @@
 import { useTranslation } from 'react-i18next';
 
-import type { IVerificationTrashPoint } from '@/apis/campaign/models/verification';
 import { Button } from '@/components/client/shared/Button';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Textarea } from '@/components/ui/textarea';
 import { Thumb } from '@/modules/CampaignVerification';
-import { UploadLabel } from '../../_components/UploadLabel';
-import type { useMeetingPointVote } from '../_hooks/useMeetingPointVote';
-import { NOTE_MAX } from '../_services/verification.service';
+import { UploadLabel } from '@/components/client/shared/UploadLabel';
+import type { useMeetingPointVote } from '../hooks/useMeetingPointVote';
+import { NOTE_MAX, type VotableTrashPoint } from '../services/vote.service';
 
 /** The "not clean" vote: which waste points, and a note or a photo saying what is left. */
 export function NotCleanForm({
@@ -17,7 +16,7 @@ export function NotCleanForm({
   form,
 }: {
   meetingPointId: string;
-  cleaned: IVerificationTrashPoint[];
+  cleaned: VotableTrashPoint[];
   titleById: Map<string, string>;
   form: ReturnType<typeof useMeetingPointVote>;
 }) {

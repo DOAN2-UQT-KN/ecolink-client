@@ -6,7 +6,7 @@ import type { IShiftRegistrations } from '@/apis/campaign/models/registration';
 import { AvatarList } from '@/components/client/shared/AvatarList';
 import { cn } from '@/libs/utils';
 import { ShiftAttendancePanel } from '../../../_components/ShiftAttendancePanel';
-import { ShiftFillBar } from '../../../_components/ShiftFillBar';
+import { ShiftFillBar } from '@/modules/ShiftRegistration';
 import { useCampaignDetail } from '../../../_hooks/useCampaignDetail';
 import { cardClass } from './ShiftInfoTab';
 
