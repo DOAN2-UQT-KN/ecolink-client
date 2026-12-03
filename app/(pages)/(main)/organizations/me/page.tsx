@@ -1,30 +1,15 @@
 import React from "react";
-import DataTable from "./_components/DataTable";
-import {
-  Breadcrumbs,
-  BreadcrumbItemProps,
-} from "@/components/client/shared/Breadcrumbs";
 import { useTranslation } from "react-i18next";
 import { OrganizationMeProvider } from "./_context/OrganizationMeContext";
+import { OrganizationSearchFilters } from "../(search)/_components/OrganizationSearchFilters";
+import { OrganizationList } from "../(search)/_components/OrganizationList";
 import { Button } from "@/components/client/shared/Button";
-import { useRouter } from "@/libs/router";
+import { Link, useRouter } from "@/libs/router";
 import { HiOutlinePlusCircle } from "react-icons/hi";
 
 function MyOrganizationsPage() {
   const { t } = useTranslation();
   const router = useRouter();
-
-  const breadcrumbs: BreadcrumbItemProps[] = React.useMemo(
-    () => [
-      { label: t("Home"), path: "/", type: "link" },
-      {
-        label: t("My organizations"),
-        path: "/organizations/me",
-        type: "page",
-      },
-    ],
-    [t],
-  );
 
   const handleCreateOrganization = React.useCallback(() => {
     router.push("/organizations/apply");
@@ -33,8 +18,6 @@ function MyOrganizationsPage() {
   return (
     <OrganizationMeProvider>
       <div className="">
-        <Breadcrumbs breadcrumbs={breadcrumbs} />
-
         <div className="w-full flex items-center justify-end">
           <Button
             variant="brown"
@@ -48,8 +31,16 @@ function MyOrganizationsPage() {
             </div>
           </Button>
         </div>
-        <div className="flex flex-col gap-8 items-start pt-8 animate-in fade-in slide-in-from-top-4 duration-500">
-          <DataTable />
+        <div className="flex flex-col gap-8 pt-8 animate-in fade-in slide-in-from-top-4 duration-500">
+          <OrganizationSearchFilters />
+          <OrganizationList
+            showRole
+            emptyAction={
+              <Link href="/organizations" className="underline">
+                {t("Discover organizations")}
+              </Link>
+            }
+          />
         </div>
       </div>
     </OrganizationMeProvider>

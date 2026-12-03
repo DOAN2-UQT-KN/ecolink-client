@@ -6,7 +6,6 @@ import {
   useDeclineInvitation,
   useGetInvitationByToken,
 } from "@/apis/organization/invitations";
-import { BreadcrumbItemProps } from "@/components/client/shared/Breadcrumbs";
 import { Button } from "@/components/client/shared/Button";
 import AppImage from "@/components/ui/AppImage";
 import { RoleBadge } from "@/components/ui/RoleBadge";
@@ -18,13 +17,6 @@ import {
   ApplicationPageLayout,
 } from "@/components/client/shared/ApplicationPageLayout";
 import { SummaryRow } from "@/components/client/shared/SummaryRow";
-
-// `Breadcrumbs` runs every label through `t()` itself, so these stay raw English.
-const breadcrumbs: BreadcrumbItemProps[] = [
-  { label: "Home", path: "/", type: "link" },
-  { label: "Organizations", path: "/organizations", type: "link" },
-  { label: "Invitation", path: "/organizations/invitations", type: "page" },
-];
 
 function Outcome({
   tone,
@@ -79,7 +71,7 @@ export default function OrganizationInvitationPage() {
 
   if (!token || isError) {
     return (
-      <ApplicationPageLayout breadcrumbs={breadcrumbs}>
+      <ApplicationPageLayout>
         <ApplicationNotFound message={t("This invitation link is invalid.")} />
       </ApplicationPageLayout>
     );
@@ -87,7 +79,7 @@ export default function OrganizationInvitationPage() {
 
   if (isLoading || !invitation) {
     return (
-      <ApplicationPageLayout breadcrumbs={breadcrumbs}>
+      <ApplicationPageLayout>
         <ApplicationDetailsSkeleton />
       </ApplicationPageLayout>
     );
@@ -96,7 +88,7 @@ export default function OrganizationInvitationPage() {
   const { organization } = invitation;
 
   return (
-    <ApplicationPageLayout breadcrumbs={breadcrumbs}>
+    <ApplicationPageLayout>
       <header className="flex items-center gap-4">
         {organization.logo_url && (
           <AppImage

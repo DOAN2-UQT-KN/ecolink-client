@@ -1,3 +1,4 @@
+import { RiVerifiedBadgeFill } from 'react-icons/ri';
 import type { ICampaign } from '@/apis/campaign/models/campaign';
 import Image from '@/components/ui/AppImage';
 import { HiMapPin } from 'react-icons/hi2';
@@ -107,6 +108,7 @@ export default function SummaryCampaignCard({
                 <span className="font-display-1 text-foreground-secondary">
                   {campaign.organization.name}
                 </span>
+                <RiVerifiedBadgeFill className="size-4 shrink-0 text-sky-500" aria-label={t('Verified organization')} />
               </button>
             </TooltipTrigger>
             <TooltipContent>{t('View organization')}</TooltipContent>
@@ -134,9 +136,9 @@ export default function SummaryCampaignCard({
             </span>
           </div>
 
-          <Button variant="outlined-brown" size="small" className="!h-[35px]">
+          <Button variant="outlined-brown" size="medium">
             <div className="flex flex-row items-center gap-2">
-              {t('Join campaign')}
+              {t('Join')}
               <TbArrowRight size={14} />
             </div>
           </Button>

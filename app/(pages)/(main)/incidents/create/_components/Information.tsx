@@ -11,7 +11,7 @@ import { cn } from '@/libs/utils';
 import { REPORT_CATEGORIES, WASTE_TYPES } from '@/constants/reportVerification';
 import { useDebounce } from '@/hooks/useDebounce';
 import { useGetReportContext } from '@/apis/incident/getReportContext';
-import { contextPointKey, orderCategories } from '../_services/category.service';
+import { contextPointKey, orderCategories } from '@/modules/ReportComposer';
 import CategorySelect from './CategorySelect';
 import RichTextEditor from '@/components/ui/RichTextEditor';
 import {

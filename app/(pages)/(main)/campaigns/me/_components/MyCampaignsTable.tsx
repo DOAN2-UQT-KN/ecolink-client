@@ -75,9 +75,13 @@ function CampaignRowActions({ campaign }: { campaign: ICampaign }) {
           size="small"
           variant="brown"
           disabled={isSubmitting}
-          onClick={() => submit(campaign.id, { onError: () => router.push(`/campaigns/${campaign.id}/edit`) })}
+          onClick={() =>
+            submit(campaign.id, { onError: () => router.push(`/campaigns/${campaign.id}/edit`) })
+          }
         >
-          {status === CAMPAIGN_STATUS.NEEDS_REVISION ? t('Resubmit for review') : t('Send for review')}
+          {status === CAMPAIGN_STATUS.NEEDS_REVISION
+            ? t('Resubmit for review')
+            : t('Send for review')}
         </Button>
       )}
       {canDelete && (
@@ -172,9 +176,7 @@ export function MyCampaignsTable() {
       {
         key: COLUMN_KEYS.STATUS,
         title: t('Status'),
-        render: (_, record) => (
-          <CampaignStatusTag status={record.status} />
-        ),
+        render: (_, record) => <CampaignStatusTag status={record.status} />,
         width: 120,
       },
       {
@@ -187,10 +189,7 @@ export function MyCampaignsTable() {
             record.status === CAMPAIGN_STATUS.CANCELLED ||
             record.status === CAMPAIGN_STATUS.UPCOMING ||
             record.status === CAMPAIGN_STATUS.ACTIVE) ? (
-            <span
-              className="line-clamp-2 text-xs"
-              title={record.reject_reason}
-            >
+            <span className="line-clamp-2 text-xs" title={record.reject_reason}>
               {record.reject_reason}
             </span>
           ) : (
@@ -232,6 +231,11 @@ export function MyCampaignsTable() {
         onChange={handleTableChange}
         onRowClick={handleRowClick}
         emptyText={t('No campaigns found')}
+        emptyAction={
+          <Link href="/campaigns" className="underline">
+            {t('Discover campaigns')}
+          </Link>
+        }
         filter={<FormFilter />}
       />
     </div>

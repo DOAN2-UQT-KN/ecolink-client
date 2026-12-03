@@ -1,120 +1,61 @@
-import React, {
-  createContext,
-  ReactNode,
-  useState,
-  useCallback,
-  useEffect,
-} from "react";
+import React, { ReactNode, useCallback, useMemo, useState } from "react";
 import { useGetMyOrganizations } from "@/apis/organization/getMyOrganizations";
-import { IOrganization } from "@/apis/organization/models/organization";
-import { IGetMyOrganizationsRequest } from "@/apis/organization/models/getMyOrganizations";
-import useGetParam from "@/hooks/useGetParam";
+import type { IGetMyOrganizationsRequest } from "@/apis/organization/models/getMyOrganizations";
+import { OrganizationSearchContext } from "../../(search)/_context/OrganizationSearchContext";
 
-export interface OrganizationMeContextType {
-  organizations: IOrganization[];
-  isLoading: boolean;
-  total: number;
-  pagination: {
-    current: number;
-    pageSize: number;
-  };
-  setPagination: (pagination: { current: number; pageSize: number }) => void;
-  filters: Partial<IGetMyOrganizationsRequest>;
-  setFilters: (filters: Partial<IGetMyOrganizationsRequest>) => void;
-  refetch: () => void;
-}
+type SearchFilters = Pick<IGetMyOrganizationsRequest, "search" | "sort_by" | "sort_order">;
 
-export const OrganizationMeContext = createContext<
-  OrganizationMeContextType | undefined
->(undefined);
+const DEFAULT_FILTERS: SearchFilters = {
+  search: "",
+  sort_by: "created_at",
+  sort_order: "desc",
+};
 
-export const OrganizationMeProvider = ({
-  children,
-}: {
-  children: ReactNode;
-}) => {
-  const [pagination, setPagination] = useState({
-    current: 1,
-    pageSize: 10,
-  });
+/** Feeds the shared organization card listing with the user's memberships (Owner / Legal representative excluded). */
+export const OrganizationMeProvider = ({ children }: { children: ReactNode }) => {
+  const [pagination, setPagination] = useState({ current: 1, pageSize: 12 });
+  const [filters, setFiltersState] = useState<SearchFilters>(DEFAULT_FILTERS);
 
-  const urlSearch = useGetParam<string>("search", "string", "");
-  const urlStatus = useGetParam<number>("status", "number", undefined);
+  const setFilters = useCallback((next: Partial<SearchFilters>) => {
+    setFiltersState((prev) => ({ ...prev, ...next }));
+    setPagination((prev) => ({ ...prev, current: 1 }));
+  }, []);
 
-  const [filters, setFiltersState] = useState<
-    Partial<IGetMyOrganizationsRequest>
-  >({
-    search: urlSearch,
-    status: urlStatus,
-  });
-
-  useEffect(() => {
-    // Sync URL query into filters (e.g. browser back/forward).
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- intentional URL → filter sync
-    setFiltersState({
-      search: urlSearch,
-      status: urlStatus,
-    });
-  }, [urlSearch, urlStatus]);
-
-  const setFilters = useCallback(
-    (newFilters: Partial<IGetMyOrganizationsRequest>) => {
-      setFiltersState((prev) => ({ ...prev, ...newFilters }));
-      setPagination((prev) => ({ ...prev, current: 1 }));
-    },
-    [],
-  );
-
-  const handleSetPagination = useCallback(
-    (newPagination: { current: number; pageSize: number }) => {
-      setPagination(newPagination);
-    },
-    [],
-  );
+  const resetFilters = useCallback(() => {
+    setFiltersState(DEFAULT_FILTERS);
+    setPagination((prev) => ({ ...prev, current: 1 }));
+  }, []);
 
   const { data, isLoading, refetch } = useGetMyOrganizations({
+    is_owner: false,
+    search: filters.search?.trim() || undefined,
+    sort_by: filters.sort_by,
+    sort_order: filters.sort_order,
     page: pagination.current,
     limit: pagination.pageSize,
-    // Every organization the user holds a role in, not only the ones they own.
-    ...filters,
   });
 
-  const organizations = React.useMemo(
-    () => data?.data?.organizations ?? [],
-    [data],
-  );
+  const organizations = useMemo(() => data?.data?.organizations ?? [], [data]);
+  const total = data?.data?.total ?? 0;
 
-  const total = React.useMemo(() => {
-    const t = data?.data?.total;
-    return typeof t === "number" ? t : organizations.length;
-  }, [data, organizations.length]);
-
-  const contextValue = React.useMemo(
+  const value = useMemo(
     () => ({
       organizations,
       isLoading,
       total,
       pagination,
-      setPagination: handleSetPagination,
+      setPagination,
       filters,
       setFilters,
+      resetFilters,
       refetch,
     }),
-    [
-      organizations,
-      isLoading,
-      total,
-      pagination,
-      handleSetPagination,
-      filters,
-      setFilters,
-      refetch,
-    ],
+    [organizations, isLoading, total, pagination, filters, setFilters, resetFilters, refetch],
   );
 
   return (
-    <OrganizationMeContext.Provider value={contextValue}>
+    <OrganizationSearchContext.Provider value={value}>
       {children}
-    </OrganizationMeContext.Provider>
+    </OrganizationSearchContext.Provider>
   );
 };

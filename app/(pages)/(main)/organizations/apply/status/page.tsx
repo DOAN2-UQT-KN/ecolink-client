@@ -10,7 +10,6 @@ import {
   type ApplicationStatus,
 } from "@/apis/organization-application/models/application";
 import { ConfirmPopoverModal } from "@/components/client/shared/ConfirmPopoverModal";
-import { BreadcrumbItemProps } from "@/components/client/shared/Breadcrumbs";
 import { Button } from "@/components/client/shared/Button";
 import { Link, useParams, useSearchParams } from "@/libs/router";
 import { queryClient } from "@/libs/queryClient";
@@ -55,20 +54,10 @@ export default function ApplicationStatusPage() {
       },
     });
 
-  // `Breadcrumbs` runs every label through `t()` itself, so these stay raw English.
-  const breadcrumbs: BreadcrumbItemProps[] = [
-    { label: "Home", path: "/", type: "link" },
-    { label: "Organizations", path: "/organizations", type: "link" },
-    {
-      label: "Application status",
-      path: `/organizations/apply/status/${id}?token=${encodeURIComponent(token)}`,
-      type: "page",
-    },
-  ];
 
   if (!token) {
     return (
-      <ApplicationPageLayout breadcrumbs={breadcrumbs}>
+      <ApplicationPageLayout>
         <ApplicationNotFound
           message={t("This link is missing its tracking token.")}
         />
@@ -78,7 +67,7 @@ export default function ApplicationStatusPage() {
 
   if (isLoading) {
     return (
-      <ApplicationPageLayout breadcrumbs={breadcrumbs}>
+      <ApplicationPageLayout>
         <ApplicationDetailsSkeleton />
       </ApplicationPageLayout>
     );
@@ -86,7 +75,7 @@ export default function ApplicationStatusPage() {
 
   if (isError || !application) {
     return (
-      <ApplicationPageLayout breadcrumbs={breadcrumbs}>
+      <ApplicationPageLayout>
         <ApplicationNotFound
           message={t("This tracking link is invalid or has expired.")}
         />
@@ -102,7 +91,7 @@ export default function ApplicationStatusPage() {
   );
 
   return (
-    <ApplicationPageLayout breadcrumbs={breadcrumbs}>
+    <ApplicationPageLayout>
       <ApplicationDetails application={application} trackingToken={token} />
 
       {application.status !== "DRAFT" && (

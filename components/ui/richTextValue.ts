@@ -87,3 +87,11 @@ export function parseRichTextValue(value: string | undefined | null): Descendant
 export function serializeRichText(nodes: Descendant[]): string {
   return JSON.stringify(nodes);
 }
+
+type TextNode = { text?: string; children?: TextNode[] };
+const nodeText = (n: TextNode): string => n.text ?? (n.children ?? []).map(nodeText).join("");
+
+/** Plain-text preview of a stored description (Slate JSON or legacy plain text): one paragraph per line, blanks dropped. */
+export function richTextToPlainText(value: string | undefined | null): string {
+  return (parseRichTextValue(value) as TextNode[]).map(nodeText).filter(Boolean).join(" ");
+}

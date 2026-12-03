@@ -1,14 +1,12 @@
 import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { format } from 'date-fns';
+import { TbArrowLeft } from 'react-icons/tb';
 
 import { useGetCampaignRegistrations } from '@/apis/campaign/getCampaignRegistrations';
-import { Breadcrumbs } from '@/components/client/shared/Breadcrumbs';
 import { Pill } from '@/components/ui/Pill';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { useLocalizedDisplay } from '@/hooks/useLocalizedDisplay';
-import { useParams, useRouter } from '@/libs/router';
+import { Link, useParams, useRouter } from '@/libs/router';
 import useAuthStore from '@/stores/useAuthStore';
 import { SosButton } from '@/components/sos/SosButton';
 import { ShiftHazardBanner } from '@/components/sos/ShiftHazardBanner';
@@ -23,14 +21,12 @@ import { cardClass, ShiftInfoTab } from './_components/ShiftInfoTab';
 import { ShiftMembersTab } from './_components/ShiftMembersTab';
 import { dayLabel, hhmm, meetingPointName } from '@/utils/campaignLabels';
 import { CampaignNotFound } from '../../_components/CampaignNotFound';
-import { campaignCrumbs } from '../../_services/breadcrumbs';
 
 
 /** One shift of a campaign: its details and who is in charge (tab 1), who registered (tab 2). */
 function ShiftDetailBody({ shiftId }: { shiftId: string }) {
   const { t } = useTranslation('common');
   const router = useRouter();
-  const { title: localizedTitle } = useLocalizedDisplay();
   const {
     campaignId,
     campaign,
@@ -68,13 +64,6 @@ function ShiftDetailBody({ shiftId }: { shiftId: string }) {
     return (campaign?.reports ?? []).filter((r) => ids.has(r.id));
   }, [campaign?.reports, point?.report_ids]);
 
-  const campaignTitle = campaign ? localizedTitle(campaign).trim() || 'Campaign' : 'Campaign';
-  const breadcrumbs = campaignCrumbs(campaignId, campaignTitle, {
-    label: shift ? `${pointName} · ${format(new Date(shift.start_at), 'dd/MM')}` : 'Shift',
-    path: `/campaigns/${campaignId}/shifts/${shiftId}`,
-    type: 'page',
-  });
-
   if (isLoading) {
     return (
       <div className="max-w-7xl mx-auto w-full px-4 lg:px-8 pb-10 space-y-4 pt-4">
@@ -88,7 +77,6 @@ function ShiftDetailBody({ shiftId }: { shiftId: string }) {
   if (isError || !campaign || !shift) {
     return (
       <div className="max-w-7xl mx-auto w-full px-4 lg:px-8 pb-10">
-        <Breadcrumbs breadcrumbs={breadcrumbs} />
         <div className="flex justify-center pt-16">
           <CampaignNotFound
             title={t('Shift not found')}
@@ -113,9 +101,14 @@ function ShiftDetailBody({ shiftId }: { shiftId: string }) {
 
   return (
     <div className="max-w-7xl mx-auto w-full px-4 lg:px-8 pb-10 animate-in fade-in duration-500">
-      <Breadcrumbs breadcrumbs={breadcrumbs} />
-
-      <div className="pt-5 space-y-6">
+      <div className="space-y-6">
+        <Link
+          href={`/campaigns/${campaignId}`}
+          className="inline-flex items-center gap-1 text-sm text-button-accent hover:underline"
+        >
+          <TbArrowLeft className="size-4" aria-hidden />
+          {t('Back to the campaign')}
+        </Link>
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div className="flex flex-col gap-1">
             <div className="flex flex-wrap items-center gap-2">

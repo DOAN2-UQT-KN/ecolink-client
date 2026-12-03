@@ -139,3 +139,27 @@ export const useGet = <TResponse extends IBaseResponse>(
     // The current queryClient has a global onError handler.
   });
 };
+
+import { InfiniteData, useInfiniteQuery } from "@tanstack/react-query";
+
+export interface UseGetInfiniteOptions<TResponse> {
+  queryKey: QueryKey;
+  /** Fetches one page; `cursor` is undefined for the first. */
+  queryFn: (cursor: string | undefined) => Promise<TResponse>;
+  /** Cursor of the page after `page`, or undefined when it is the last. */
+  nextCursor: (page: TResponse) => string | undefined;
+  enabled?: boolean;
+  staleTime?: number;
+}
+
+/** Cursor-paged list (the feed): same role as `useGet` for one page. */
+export const useGetInfinite = <TResponse extends IBaseResponse>(options: UseGetInfiniteOptions<TResponse>) => {
+  const { queryKey, queryFn, nextCursor, ...rest } = options;
+  return useInfiniteQuery<TResponse, QueryError, InfiniteData<TResponse, string | undefined>, QueryKey, string | undefined>({
+    queryKey,
+    queryFn: ({ pageParam }) => queryFn(pageParam),
+    initialPageParam: undefined,
+    getNextPageParam: (last) => nextCursor(last),
+    ...rest,
+  });
+};

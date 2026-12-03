@@ -1,49 +1,12 @@
-import { useEffect, useState } from 'react';
-
-import { Breadcrumbs, type BreadcrumbItemProps } from '@/components/client/shared/Breadcrumbs';
-import { cn } from '@/libs/utils';
-
-import { CampaignTabs } from './_components/CampaignTabs';
 import { CampaignList } from './_components/CampaignList';
 import { SearchFilter } from './_components/SearchFilter';
 import { CampaignSearchProvider } from './_context/CampaignSearchContext';
 
 function CampaignsSearchPage() {
-  const [isScrolled, setIsScrolled] = useState(false);
-
-  useEffect(() => {
-    const handleScroll = () => {
-      setIsScrolled(window.scrollY > 10);
-    };
-
-    window.addEventListener('scroll', handleScroll);
-
-    return () => {
-      window.removeEventListener('scroll', handleScroll);
-    };
-  }, []);
-
-  const breadcrumbs: BreadcrumbItemProps[] = [
-    { label: 'Home', path: '/', type: 'link' },
-    { label: 'Campaigns', path: '/campaigns', type: 'page' },
-  ];
-
   return (
     <CampaignSearchProvider>
       <div className="max-w-7xl mx-auto w-full relative">
-        <div
-          className={cn(
-            'sticky top-0 z-[45] bg-background-primary pb-4 -mx-4 px-4 lg:-mx-20 lg:px-20 mb-8',
-            isScrolled ? 'pt-[100px]' : 'pt-0',
-          )}
-        >
-          <Breadcrumbs breadcrumbs={breadcrumbs} />
-          <div className="mt-4">
-            <CampaignTabs />
-          </div>
-        </div>
-
-        <div className="flex flex-col lg:flex-row gap-8 items-start w-full">
+        <div className="flex flex-col gap-6 w-full">
           <SearchFilter />
 
           <div className="min-w-0 flex-1 w-full">
