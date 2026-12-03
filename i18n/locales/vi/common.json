@@ -2568,5 +2568,20 @@
   "SOS map": "Bản đồ SOS",
   "More": "Khác",
   "Risk map": "Bản đồ rủi ro",
-  "Notification settings": "Cài đặt thông báo"
+  "Notification settings": "Cài đặt thông báo",
+  "Acting as {{name}}": "Đang dùng với tư cách {{name}}",
+  "Myself": "Cá nhân tôi",
+  "Switch identity": "Chuyển danh tính",
+  "Organized campaigns": "Chiến dịch đã tổ chức",
+  "Manage information": "Quản lý thông tin",
+  "Organization sections": "Các mục của tổ chức",
+  "Organization workspace": "Không gian làm việc của tổ chức",
+  "View public page": "Xem trang công khai",
+  "Edit information": "Chỉnh sửa thông tin",
+  "Discover campaigns": "Khám phá chiến dịch",
+  "Discover organizations": "Khám phá tổ chức",
+  "You are now acting as yourself": "Bạn đang dùng với tư cách cá nhân",
+  "You do not manage this organization": "Bạn không quản lý tổ chức này",
+  "Switch to Myself to open personal pages": "Hãy chuyển sang Cá nhân tôi để mở các trang cá nhân",
+  "Could not load your organizations": "Không thể tải danh sách tổ chức của bạn"
 }

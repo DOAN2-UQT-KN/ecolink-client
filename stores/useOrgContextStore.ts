@@ -24,4 +24,11 @@ useAuthStore.subscribe((state, previous) => {
     }
 })
 
+// Cross-tab sync: another tab wrote the persisted store.
+if (typeof window !== "undefined") {
+    window.addEventListener("storage", (e) => {
+        if (e.key === "org_context_store") useOrgContextStore.persist.rehydrate()
+    })
+}
+
 export default useOrgContextStore

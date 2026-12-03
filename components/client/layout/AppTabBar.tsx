@@ -4,7 +4,7 @@ import { TbCompass, TbDots, TbPlus } from 'react-icons/tb';
 import { Link, usePathname } from '@/libs/router';
 
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '../shared/DropdownMenu';
-import { getActiveHref, HOME_ITEMS, HUB_ITEMS, type NavItem, type NavMode } from './navConfig';
+import { getActiveHref, getOrgSlugFromPath, HOME_ITEMS, HUB_ITEMS, orgHubItems, type NavItem, type NavMode } from './navConfig';
 
 const TAB = 'flex min-w-0 flex-1 flex-col items-center gap-0.5 py-2 text-[11px] font-medium text-foreground/70 aria-[current=page]:font-semibold aria-[current=page]:text-[#665814]';
 
@@ -12,10 +12,11 @@ const TAB = 'flex min-w-0 flex-1 flex-col items-center gap-0.5 py-2 text-[11px] 
 export function AppTabBar({ mode }: { mode: NavMode }) {
   const { t } = useTranslation();
   const pathname = usePathname();
-  const visible = mode === 'profile' ? HUB_ITEMS : HOME_ITEMS;
+  const orgSlug = getOrgSlugFromPath(pathname);
+  const visible = mode === 'org' && orgSlug ? orgHubItems(orgSlug) : mode === 'profile' ? HUB_ITEMS : HOME_ITEMS;
   const active = getActiveHref(visible, pathname);
   // Profile: items with group "more" live under "More"; Home: the "explore" group is the menu.
-  const menu = mode === 'profile' ? visible.filter((item) => item.group === 'more') : visible.filter((item) => item.group === 'explore');
+  const menu = mode === 'org' ? [] : mode === 'profile' ? visible.filter((item) => item.group === 'more') : visible.filter((item) => item.group === 'explore');
   const direct = visible.filter((item) => !menu.includes(item));
   const menuActive = menu.some((item) => item.href === active);
   const MenuIcon = mode === 'profile' ? TbDots : TbCompass;
@@ -29,7 +30,7 @@ export function AppTabBar({ mode }: { mode: NavMode }) {
 
   return (
     <nav
-      aria-label={mode === 'profile' ? t('Profile sections') : t('Main')}
+      aria-label={mode === 'org' ? t('Organization sections') : mode === 'profile' ? t('Profile sections') : t('Main')}
       className="fixed inset-x-0 bottom-0 z-40 flex items-end border-t border-[rgba(136,122,71,0.3)] bg-[rgba(245,244,235,0.96)] pb-[env(safe-area-inset-bottom)] backdrop-blur min-[820px]:hidden"
     >
       {direct.slice(0, 2).map(link)}
@@ -43,6 +44,7 @@ export function AppTabBar({ mode }: { mode: NavMode }) {
         </Link>
       </div>
       {direct.slice(2).map(link)}
+      {menu.length > 0 && (
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
           <button type="button" aria-current={menuActive ? 'page' : undefined} className={TAB}>
@@ -61,6 +63,7 @@ export function AppTabBar({ mode }: { mode: NavMode }) {
           ))}
         </DropdownMenuContent>
       </DropdownMenu>
+      )}
     </nav>
   );
 }

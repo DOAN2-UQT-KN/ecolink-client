@@ -8,14 +8,16 @@ import {
   TbFlag,
   TbGift,
   TbHome,
+  TbInfoCircle,
   TbLeaf,
   TbMap2,
   TbReceipt,
   TbSpeakerphone,
   TbUserCircle,
+  TbUsers,
 } from 'react-icons/tb';
 
-export type NavMode = 'home' | 'profile';
+export type NavMode = 'home' | 'profile' | 'org';
 
 /** `label` is an i18n key; `match` lists route bases (segment-aware; a trailing `$` means exact). */
 export type NavItem = {
@@ -53,7 +55,28 @@ function matches(pathname: string, base: string) {
   return pathname === base || pathname.startsWith(base + '/');
 }
 
+const ORG_HUB_RE = /^\/organizations\/([^/]+)\/manage(\/|$)/;
+
+export const ORG_HUB_TABS = ['campaigns', 'members', 'info'] as const;
+
+export function orgHubItems(slug: string): NavItem[] {
+  const item = (tab: (typeof ORG_HUB_TABS)[number], label: string, icon: IconType): NavItem => {
+    const href = `/organizations/${slug}/manage/${tab}`;
+    return { href, label, icon, match: [href] };
+  };
+  return [
+    item('campaigns', 'Organized campaigns', TbSpeakerphone),
+    item('members', 'Members', TbUsers),
+    item('info', 'Manage information', TbInfoCircle),
+  ];
+}
+
+export function getOrgSlugFromPath(pathname: string): string | undefined {
+  return ORG_HUB_RE.exec(pathname)?.[1];
+}
+
 export function getNavMode(pathname: string): NavMode {
+  if (ORG_HUB_RE.test(pathname)) return 'org';
   return PROFILE_PREFIXES.some((base) => matches(pathname, base)) ? 'profile' : 'home';
 }
 

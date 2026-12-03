@@ -1,4 +1,4 @@
-import { useLayoutEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { TbAlertTriangle, TbHome, TbMenu2, TbUserCircle } from 'react-icons/tb';
 
@@ -9,6 +9,8 @@ import useAuthStore from '@/stores/useAuthStore';
 import { clearAuthStorage } from '@/utils/logout';
 import { signOut } from '@/apis/auth/signOut';
 import { ADMIN_ROLE_ID } from '@/constants/roles';
+import { useActingIdentity } from '@/hooks/useActingIdentity';
+import showMessage, { MessageLevel, MessageType } from '@/utils/showMessage';
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -19,16 +21,11 @@ import {
 import LanguageSwitcher from '../shared/LanguageSwitcher';
 import Logo from './Logo';
 import { NotificationMenu } from './NotificationMenu';
-import { OrgContextSwitcher } from './OrgContextSwitcher';
+import { ActingAsControl } from './ActingAsControl';
 import { getActiveHref, getNavMode, HOME_ITEMS } from './navConfig';
 
 /** Guests browse the discovery pages; the feed ("/") is their landing, reached by the logo. */
 const GUEST_LINKS = HOME_ITEMS.filter((item) => item.href !== '/');
-
-const MODES = [
-  { mode: 'home', href: '/', label: 'Home', icon: TbHome },
-  { mode: 'profile', href: '/profile/account', label: 'My profile', icon: TbUserCircle },
-] as const;
 
 const PILL_LINK =
   'flex items-center gap-1.5 whitespace-nowrap rounded-full px-3.5 py-1.5 text-[13.5px] font-medium text-foreground/75 transition-colors hover:bg-button-accent/10 aria-[current=page]:bg-button-accent aria-[current=page]:font-semibold aria-[current=page]:text-[#f5f4eb]';
@@ -44,6 +41,20 @@ export default function Header() {
   const navRef = useRef<HTMLElement>(null);
   const [pill, setPill] = useState<{ left: number; width: number } | null>(null);
   const guestActive = getActiveHref(GUEST_LINKS, pathname);
+  const { owned, active, activeId, setActiveId, isSuccess } = useActingIdentity();
+
+  const modes = [
+    { mode: 'home', href: '/', label: 'Home', icon: TbHome },
+    { mode: 'profile', href: active ? `/organizations/${active.slug}/manage/campaigns` : '/profile/account', label: 'My profile', icon: TbUserCircle },
+  ] as const;
+
+  // Self-heal (FR-025), mounted once here: the stored org is no longer owned or no longer active.
+  useEffect(() => {
+    if (isSuccess && activeId && !owned.some((o) => o.id === activeId)) {
+      setActiveId(null);
+      showMessage({ type: MessageType.Toast, level: MessageLevel.Info, title: t('You are now acting as yourself') });
+    }
+  }, [isSuccess, activeId, owned, setActiveId, t]);
 
   // Sliding indicator: measure the active segment (also on resize, labels collapse under 820 px).
   useLayoutEffect(() => {
@@ -112,12 +123,12 @@ export default function Header() {
               style={pill}
             />
           )}
-          {MODES.map(({ mode: m, href, label, icon: Icon }) => (
+          {modes.map(({ mode: m, href, label, icon: Icon }) => (
             <Link
               key={m}
               href={href}
               data-mode={m}
-              aria-current={mode === m ? 'page' : undefined}
+              aria-current={(m === 'home' ? mode === 'home' : mode !== 'home') ? 'page' : undefined}
               className={cn(PILL_LINK, 'relative max-[819px]:px-2.5 aria-[current=page]:bg-transparent aria-[current=page]:hover:bg-transparent')}
             >
               <Icon className="size-4 shrink-0" aria-hidden />
@@ -154,6 +165,11 @@ export default function Header() {
           <span className="hidden min-[1180px]:inline">{t('SOS map')}</span>
         </Link>
         )}
+        {signedIn && (
+          <div className="min-[820px]:hidden">
+            <ActingAsControl variant="compact" />
+          </div>
+        )}
         {signedIn && <NotificationMenu />}
         <LanguageSwitcher />
         {signedIn && user ? (
@@ -168,7 +184,6 @@ export default function Header() {
                 <span className="truncate">{user.name}</span>
                 <span className="truncate text-xs font-normal text-muted-foreground">{user.email}</span>
               </DropdownMenuLabel>
-              <OrgContextSwitcher />
               {user.roleId === ADMIN_ROLE_ID && (
                 <DropdownMenuItem asChild>
                   <Link href="/admin">{t('Admin')}</Link>

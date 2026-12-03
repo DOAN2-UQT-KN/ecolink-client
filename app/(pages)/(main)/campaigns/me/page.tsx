@@ -1,7 +1,7 @@
 import { CampaignMeProvider } from "./_context/CampaignMeContext";
 import MyCampaignsTable from "./_components/MyCampaignsTable";
 
-/** Campaigns the viewer runs or joined. New campaigns start from the organization's page. */
+/** Campaigns the viewer joined. New campaigns start from the organization's page. */
 function MyCampaignsPage() {
   return (
     <CampaignMeProvider>

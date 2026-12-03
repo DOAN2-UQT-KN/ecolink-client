@@ -2568,5 +2568,20 @@
   "SOS map": "SOS map",
   "More": "More",
   "Risk map": "Risk map",
-  "Notification settings": "Notification settings"
+  "Notification settings": "Notification settings",
+  "Acting as {{name}}": "Acting as {{name}}",
+  "Myself": "Myself",
+  "Switch identity": "Switch identity",
+  "Organized campaigns": "Organized campaigns",
+  "Manage information": "Manage information",
+  "Organization sections": "Organization sections",
+  "Organization workspace": "Organization workspace",
+  "View public page": "View public page",
+  "Edit information": "Edit information",
+  "Discover campaigns": "Discover campaigns",
+  "Discover organizations": "Discover organizations",
+  "You are now acting as yourself": "You are now acting as yourself",
+  "You do not manage this organization": "You do not manage this organization",
+  "Switch to Myself to open personal pages": "Switch to Myself to open personal pages",
+  "Could not load your organizations": "Could not load your organizations"
 }

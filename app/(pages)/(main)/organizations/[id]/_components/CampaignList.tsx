@@ -12,7 +12,17 @@ import {
   EmptyTitle,
 } from '@/components/ui/empty';
 import { Skeleton } from '@/components/ui/skeleton';
+import { Input } from '@/components/ui/input';
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select';
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { CAMPAIGN_STATUS } from '@/constants/campaignLifecycle';
+import { useDebounce } from '@/hooks/useDebounce';
 import { cn } from '@/libs/utils';
 import { useRouter } from '@/libs/router';
 
@@ -20,6 +30,20 @@ import { useOrganizationDetail } from '../_hooks/useOrganizationDetail';
 import SummaryCampaignCard from '@/components/client/shared/SummaryCampaignCard';
 import { CampaignTable } from './CampaignTable';
 import { isOwnerRole } from '@/apis/organization/models/organization';
+
+const STATUS_OPTIONS = [
+  { labelKey: 'All', value: 'all' },
+  { labelKey: 'Draft', value: String(CAMPAIGN_STATUS.DRAFT) },
+  { labelKey: 'Pending review', value: String(CAMPAIGN_STATUS.PENDING_REVIEW) },
+  { labelKey: 'Needs revision', value: String(CAMPAIGN_STATUS.NEEDS_REVISION) },
+  { labelKey: 'Upcoming', value: String(CAMPAIGN_STATUS.UPCOMING) },
+  { labelKey: 'Active', value: String(CAMPAIGN_STATUS.ACTIVE) },
+  { labelKey: 'Waiting Confirmed', value: String(CAMPAIGN_STATUS.PENDING_COMPLETION) },
+  { labelKey: 'Completed', value: String(CAMPAIGN_STATUS.COMPLETED) },
+  { labelKey: 'Rejected', value: String(CAMPAIGN_STATUS.BLOCKED) },
+  { labelKey: 'Expired', value: String(CAMPAIGN_STATUS.EXPIRED) },
+  { labelKey: 'Cancelled', value: String(CAMPAIGN_STATUS.CANCELLED) },
+] as const;
 
 type CampaignViewMode = 'cards' | 'list';
 
@@ -35,7 +59,13 @@ function readViewMode(): CampaignViewMode {
   }
 }
 
-export const CampaignList = memo(function CampaignList({ enabled }: { enabled: boolean }) {
+export const CampaignList = memo(function CampaignList({
+  enabled,
+  withFilters = false,
+}: {
+  enabled: boolean;
+  withFilters?: boolean;
+}) {
   const { t } = useTranslation();
   const router = useRouter();
   const { organizationId, organization, permissions } = useOrganizationDetail();
@@ -49,6 +79,9 @@ export const CampaignList = memo(function CampaignList({ enabled }: { enabled: b
       // Remembering the choice is a convenience only.
     }
   };
+  const [searchValue, setSearchValue] = useState('');
+  const [status, setStatus] = useState('all');
+  const search = useDebounce(searchValue, 500).trim();
   const canCreateCampaign = Boolean(permissions?.can_create_campaign);
 
   const request = useMemo(
@@ -56,8 +89,10 @@ export const CampaignList = memo(function CampaignList({ enabled }: { enabled: b
       organizationId,
       page,
       limit: 10,
+      ...(withFilters && search ? { search } : {}),
+      ...(withFilters && status !== 'all' ? { status: Number(status) } : {}),
     }),
-    [organizationId, page],
+    [organizationId, page, withFilters, search, status],
   );
 
   const { data, isLoading, isError } = useGetCampaigns(request, {
@@ -79,6 +114,11 @@ export const CampaignList = memo(function CampaignList({ enabled }: { enabled: b
     setPage(newPage);
   };
 
+  const changeFilter = (apply: () => void) => {
+    apply();
+    setPage(1);
+  };
+
   if (!organization) {
     return null;
   }
@@ -87,10 +127,7 @@ export const CampaignList = memo(function CampaignList({ enabled }: { enabled: b
     <div className="w-full min-h-[220px] rounded-xl border border-[rgba(136,122,71,0.35)] bg-white/60 p-6 shadow-sm">
       {/* <div className="text-sm font-medium text-foreground">{t("Campaign")}</div> */}
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <Tabs
-          value={viewMode}
-          onValueChange={(v) => setViewMode(v === 'list' ? 'list' : 'cards')}
-        >
+        <Tabs value={viewMode} onValueChange={(v) => setViewMode(v === 'list' ? 'list' : 'cards')}>
           <TabsList
             aria-label={t('View mode')}
             className="border border-[rgba(136,122,71,0.5)] rounded-[8px] bg-background-primary/10"
@@ -115,6 +152,31 @@ export const CampaignList = memo(function CampaignList({ enabled }: { enabled: b
           />
         ) : null}
       </div>
+      {withFilters ? (
+        <div className="mt-4 flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
+          <Select value={status} onValueChange={(v) => changeFilter(() => setStatus(v))}>
+            <SelectTrigger
+              aria-label={t('Status')}
+              className="!h-10 w-full border-[rgba(136,122,71,0.5)] py-0 !font-display-1 lg:w-[220px]"
+            >
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              {STATUS_OPTIONS.map((item) => (
+                <SelectItem key={item.value} value={item.value}>
+                  {t(item.labelKey)}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+          <Input
+            value={searchValue}
+            onChange={(e) => changeFilter(() => setSearchValue(e.target.value))}
+            placeholder={t('Search by title...')}
+            className="h-10 w-full border-[rgba(136,122,71,0.5)] text-base !font-display-1 lg:w-[300px]"
+          />
+        </div>
+      ) : null}
       {isError ? (
         <p className="mt-2 text-sm text-destructive">{t('Could not load campaigns.')}</p>
       ) : viewMode === 'list' ? (

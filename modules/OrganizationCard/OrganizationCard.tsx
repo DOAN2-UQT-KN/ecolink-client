@@ -15,7 +15,7 @@ import {
 } from '@/apis/organization/joinRequest';
 import { useLeaveOrganization } from '@/apis/organization/leaveOrganization';
 import BlueTickBadge from '@/components/ui/BlueTickBadge';
-import type { TrustTier } from '@/apis/organization/models/organization';
+import type { OrgMemberRole, TrustTier } from '@/apis/organization/models/organization';
 import { useTranslation } from 'react-i18next';
 import { useRouter } from '@/libs/router';
 import { useQueryClient } from '@tanstack/react-query';
@@ -24,7 +24,7 @@ import {
   joinListingShowsCancelButton,
   joinListingShowsJoinButton,
 } from './utils/joinRequestListingUi';
-import { Pill } from '@/components/ui/Pill';
+import { RoleBadge } from '@/components/ui/RoleBadge';
 
 export { useOrganizationCardEdit } from './hooks/useOrganizationCardEdit';
 
@@ -49,11 +49,13 @@ export interface OrganizationCardProps {
   isMember?: boolean;
   /** Join request id when pending; used by cancel. */
   joinRequestId?: string;
-  /** True when the signed-in user holds an owner role here; shows a "Your group" tag. */
+  /** True when the signed-in user holds an owner role here; hides join/leave. */
   isOwner?: boolean;
   /** Blue Tick level; only `VERIFIED` (and not suspended) shows the badge. */
   trustTier?: TrustTier;
   tickSuspended?: boolean;
+  /** The signed-in user's role here; shows a role badge. */
+  role?: OrgMemberRole | null;
   onSave?: (payload: OrganizationCardSavePayload) => void | Promise<void>;
   saveLabel?: string;
 }
@@ -74,6 +76,7 @@ export const OrganizationCard = memo(function OrganizationCard({
   isOwner = false,
   trustTier,
   tickSuspended,
+  role,
   onSave,
   saveLabel = 'Save',
 }: OrganizationCardProps) {
@@ -301,11 +304,7 @@ export const OrganizationCard = memo(function OrganizationCard({
                 />
               </h2>
             )}
-            {showYourGroupTag ? (
-              <Pill tone="brand" aria-label={t('Your group')}>
-                {t('Your group')}
-              </Pill>
-            ) : null}
+            {role ? <RoleBadge role={role} /> : null}
           </div>
 
           <div className="flex items-center justify-center gap-2 text-sm text-foreground-secondary break-words min-w-0">

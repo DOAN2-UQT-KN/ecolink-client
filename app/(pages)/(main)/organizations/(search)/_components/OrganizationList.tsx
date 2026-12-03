@@ -1,4 +1,4 @@
-import React, { memo, useCallback } from "react";
+import React, { memo, useCallback, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { ChevronLeft, ChevronRight, Inbox } from "lucide-react";
 
@@ -14,7 +14,13 @@ import {
 import { useOrganizationSearch } from "../_context/OrganizationSearchContext";
 import { useLocalizedDisplay } from "@/hooks/useLocalizedDisplay";
 
-export const OrganizationList = memo(function OrganizationList() {
+export const OrganizationList = memo(function OrganizationList({
+  showRole = false,
+  emptyAction,
+}: {
+  showRole?: boolean;
+  emptyAction?: ReactNode;
+}) {
   const { t } = useTranslation();
   const { description: localizedDescription } = useLocalizedDisplay();
   const { organizations, isLoading, total, pagination, setPagination } =
@@ -67,6 +73,7 @@ export const OrganizationList = memo(function OrganizationList() {
                 "Try adjusting your search or sort options to find organizations.",
               )}
             </EmptyDescription>
+            {emptyAction}
           </EmptyHeader>
         </Empty>
       </div>
@@ -90,9 +97,10 @@ export const OrganizationList = memo(function OrganizationList() {
             requestStatus={org.request_status}
               isMember={Boolean(org.is_member)}
             joinRequestId={org.join_request_id}
-            isOwner={Boolean(org.is_owner)}
             trustTier={org.trust_tier}
             tickSuspended={org.tick_suspended}
+            isOwner={Boolean(org.is_owner)}
+            role={showRole ? org.my_role : undefined}
           />
         ))}
       </div>

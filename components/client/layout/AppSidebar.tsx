@@ -4,7 +4,8 @@ import { TbPlus } from 'react-icons/tb';
 
 import { Link, usePathname } from '@/libs/router';
 
-import { getActiveHref, HOME_ITEMS, HUB_ITEMS, type NavMode } from './navConfig';
+import { ActingAsControl } from './ActingAsControl';
+import { getActiveHref, getOrgSlugFromPath, HOME_ITEMS, HUB_ITEMS, type NavMode, orgHubItems } from './navConfig';
 
 /** Under 1180 px the rail is icon-only; the label stays in the DOM (accessible name) and shows on hover/focus. */
 const LABEL =
@@ -14,9 +15,10 @@ const LABEL =
 export function AppSidebar({ mode }: { mode: NavMode }) {
   const { t } = useTranslation();
   const pathname = usePathname();
-  const items = mode === 'profile' ? HUB_ITEMS : HOME_ITEMS;
+  const items =
+    mode === 'org' ? orgHubItems(getOrgSlugFromPath(pathname) ?? '') : mode === 'profile' ? HUB_ITEMS : HOME_ITEMS;
   const active = getActiveHref(items, pathname);
-  const dir = mode === 'profile' ? 1 : -1; // Home -> Profile slides left, back slides right
+  const dir = mode === 'home' ? -1 : 1; // Home -> Profile/Org slides left, back slides right
   const reduce = useReducedMotion();
   const slide = {
     initial: (d: number) => ({ opacity: 0, x: reduce ? 0 : 24 * d }),
@@ -35,7 +37,7 @@ export function AppSidebar({ mode }: { mode: NavMode }) {
         animate="animate"
         exit="exit"
         transition={{ duration: reduce ? 0 : 0.25, ease: 'easeOut' }}
-        aria-label={mode === 'profile' ? t('Profile sections') : t('Main')}
+        aria-label={mode === 'org' ? t('Organization sections') : mode === 'profile' ? t('Profile sections') : t('Main')}
         className="flex flex-col gap-0.5"
       >
         {items.map(({ href, label, icon: Icon }) => (
@@ -59,11 +61,12 @@ export function AppSidebar({ mode }: { mode: NavMode }) {
         ))}
       </motion.nav>
       </AnimatePresence>
-      <div className="border-t border-[rgba(136,122,71,0.2)] pt-4">
+      <div className="flex flex-col gap-2 border-t border-[rgba(136,122,71,0.2)] pt-4">
         <Link href="/incidents/create" className="btn btn-brown btn-medium btn-enabled group relative w-full px-4 py-[13px] max-[1179px]:px-0">
           <TbPlus aria-hidden />
           <span className={LABEL}>{t('Report a trash point')}</span>
         </Link>
+        <ActingAsControl variant="sidebar" />
       </div>
     </aside>
   );
