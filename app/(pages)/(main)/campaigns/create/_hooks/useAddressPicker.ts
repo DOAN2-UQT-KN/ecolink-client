@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
+import { useWatch } from "react-hook-form";
 
 import { truncateDetailAddress } from "@/constants/address";
 import { getCurrentPosition, hasGeolocation } from "@/libs/geo";
@@ -96,6 +97,16 @@ export function useAddressPicker(index: number) {
       if (pos) applyPosition({ lat: pos.lat, lng: pos.lng }, "gps");
     });
   }, [LAT, LNG, ADDRESS, applyPosition, getValues]);
+
+  // The form moved the point from elsewhere (an area picked in "Gợi ý khu vực"): follow it on the
+  // map and look its address up again. Positions set here write the same values, so no loop.
+  const watchedLat = useWatch({ control: form.control, name: LAT });
+  const watchedLng = useWatch({ control: form.control, name: LNG });
+  useEffect(() => {
+    const next = toLatLng(watchedLat, watchedLng);
+    if (!initDoneRef.current || !next || isSamePosition(position, next)) return;
+    applyPosition(next, "gps");
+  }, [watchedLat, watchedLng, position, applyPosition]);
 
   useEffect(() => {
     if (!position) return;

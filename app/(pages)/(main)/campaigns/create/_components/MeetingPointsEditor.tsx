@@ -17,6 +17,7 @@ import { useMeetingPointWarnings } from '../_hooks/useMeetingPointWarnings';
 import { emptyMeetingPoint } from '../_services/campaignForm.service';
 import MeetingPointAddress from './MeetingPointAddress';
 import IncidentList from './IncidentList';
+import AreaSuggestions from './AreaSuggestions';
 import NeedsReviewTag from './NeedsReviewTag';
 import { inputClassName } from '../_services/fieldStyles';
 
@@ -121,6 +122,8 @@ const MeetingPointsEditor = memo(function MeetingPointsEditor() {
                 <FieldError errors={[errors?.radius_km]} />
               </Field>
             </div>
+
+            <AreaSuggestions index={index} />
 
             <div className="flex flex-col md:flex-row gap-[20px] w-full md:items-start">
               <div className="w-full md:w-1/2">
