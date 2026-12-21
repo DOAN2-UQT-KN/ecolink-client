@@ -14,6 +14,8 @@ export interface MeetingPointFormValues {
   detail_address: string;
   radius_km: number;
   reports: IIncident[];
+  /** Area picked in "Gợi ý khu vực" (UC02); recorded after a save, never sent in the campaign body. */
+  suggested_cell_key?: string;
 }
 
 export interface CampaignDayFormValues {
