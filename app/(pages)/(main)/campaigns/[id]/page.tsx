@@ -20,6 +20,7 @@ import { JoinShiftsCta } from './_components/JoinShiftsCta';
 import { CancelCampaignButton } from './_components/CancelCampaignButton';
 import { SubmitCompletionDialog } from './_components/SubmitCompletionDialog';
 import { VerificationStatusCard } from './_components/VerificationStatusCard';
+import { RecontaminationCard } from './_components/RecontaminationCard';
 import { useUpdateMyRegistrations } from '@/apis/campaign/updateMyRegistrations';
 import showMessage, { MessageLevel, MessageType } from '@/utils/showMessage';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
@@ -243,6 +244,7 @@ function CampaignDetailBody() {
         ) : null}
 
         {showAwaitingAdminCompletion ? <VerificationStatusCard campaign={campaign} /> : null}
+        {campaign.status === CAMPAIGN_STATUS.COMPLETED ? <RecontaminationCard campaign={campaign} /> : null}
 
         {canOwnerSubmitCompletion || campaign.can_cancel_campaign ? (
           <div className="flex flex-wrap items-center justify-end gap-2">

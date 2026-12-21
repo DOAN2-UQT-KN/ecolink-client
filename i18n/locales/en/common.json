@@ -2484,5 +2484,22 @@
   "Chosen": "Chosen",
   "Choose area": "Choose area",
   "Verification requested": "Verification requested",
-  "Request verification": "Request verification"
+  "Request verification": "Request verification",
+  "Area status after the campaign": "Area status after the campaign",
+  "Could not load the area status": "Could not load the area status",
+  "No cleaned area was recorded for this campaign.": "No cleaned area was recorded for this campaign.",
+  "Areas cleaned": "Areas cleaned",
+  "Areas where trash came back": "Areas where trash came back",
+  "High risk areas": "High risk areas",
+  "Median days until trash came back": "Median days until trash came back",
+  "Cleaned on {{date}}": "Cleaned on {{date}}",
+  "partly cleaned": "partly cleaned",
+  "Trash came back after {{days}} days ({{n}} verified reports)": "Trash came back after {{days}} days ({{n}} verified reports)",
+  "No trash reported back yet": "No trash reported back yet",
+  "Cleaned again by another campaign on {{date}}": "Cleaned again by another campaign on {{date}}",
+  "High risk area": "High risk area",
+  "Medium risk area": "Medium risk area",
+  "Low risk area": "Low risk area",
+  "An area is a 100 m cell. Only verified reports made after the cleanup count. The risk level ranks the area among all areas scored by the trash risk model; it is not a probability.": "An area is a 100 m cell. Only verified reports made after the cleanup count. The risk level ranks the area among all areas scored by the trash risk model; it is not a probability.",
+  "Trash points handled": "Trash points handled"
 }
