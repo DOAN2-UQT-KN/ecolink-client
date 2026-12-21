@@ -1,3 +1,4 @@
+import { useEffect, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import { TbMapPin } from 'react-icons/tb';
 
@@ -14,6 +15,8 @@ const TIER_LABEL: Record<RiskTier, string> = {
   medium: 'Medium risk area',
   low: 'Low risk area',
 };
+const AREA_STATUS_ANCHOR = 'area-status';
+
 const TIER_TONE: Record<RiskTier, PillTone> = { high: 'red', medium: 'amber', low: 'green' };
 
 function Stat({ label, value }: { label: string; value: string | number }) {
@@ -51,10 +54,7 @@ function CellRow({ cell }: { cell: IRecontaminationCell }) {
       </div>
       <div className="flex shrink-0 items-center gap-2">
         {cell.risk ? (
-          <Pill tone={TIER_TONE[cell.risk.tier]}>
-            {t(TIER_LABEL[cell.risk.tier])}
-            {cell.risk.tier !== 'low' ? ` · ${t('top {{n}}% of areas', { n: cell.risk.top_percent })}` : ''}
-          </Pill>
+          <Pill tone={TIER_TONE[cell.risk.tier]}>{t(TIER_LABEL[cell.risk.tier])}</Pill>
         ) : null}
         <a
           href={`https://www.google.com/maps?q=${cell.center_lat},${cell.center_lng}`}
@@ -82,8 +82,17 @@ export function RecontaminationCard({ campaign }: { campaign: ICampaign }) {
     retry: false,
   });
   const view = data?.data;
+  const ref = useRef<HTMLDivElement>(null);
+
+  // [Xem tình trạng] of the re-contamination notice opens /campaigns/:id#area-status.
+  useEffect(() => {
+    if (window.location.hash === `#${AREA_STATUS_ANCHOR}` && view) {
+      ref.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+  }, [view]);
 
   return (
+    <div id={AREA_STATUS_ANCHOR} ref={ref} className="scroll-mt-20">
     <CollapsibleCard title={t('Area status after the campaign')}>
       {isLoading ? (
         <Skeleton className="h-24 w-full" />
@@ -93,8 +102,9 @@ export function RecontaminationCard({ campaign }: { campaign: ICampaign }) {
         <p className="text-sm text-foreground-tertiary">{t('No cleaned area was recorded for this campaign.')}</p>
       ) : (
         <div className="flex flex-col gap-4 text-sm">
-          <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+          <div className="grid grid-cols-2 gap-3 sm:grid-cols-5">
             <Stat label={t('Areas cleaned')} value={view.summary.cells_cleaned} />
+            <Stat label={t('Trash points handled')} value={view.summary.reports_handled} />
             <Stat label={t('Areas where trash came back')} value={view.summary.cells_with_recurrence} />
             <Stat label={t('High risk areas')} value={view.risk_model_version ? view.summary.high_risk_cells : '—'} />
             <Stat
@@ -115,5 +125,6 @@ export function RecontaminationCard({ campaign }: { campaign: ICampaign }) {
         </div>
       )}
     </CollapsibleCard>
+    </div>
   );
 }

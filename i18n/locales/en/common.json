@@ -2453,6 +2453,6 @@
   "High risk area": "High risk area",
   "Medium risk area": "Medium risk area",
   "Low risk area": "Low risk area",
-  "top {{n}}% of areas": "top {{n}}% of areas",
-  "An area is a 100 m cell. Only verified reports made after the cleanup count. The risk level ranks the area among all areas scored by the trash risk model; it is not a probability.": "An area is a 100 m cell. Only verified reports made after the cleanup count. The risk level ranks the area among all areas scored by the trash risk model; it is not a probability."
+  "An area is a 100 m cell. Only verified reports made after the cleanup count. The risk level ranks the area among all areas scored by the trash risk model; it is not a probability.": "An area is a 100 m cell. Only verified reports made after the cleanup count. The risk level ranks the area among all areas scored by the trash risk model; it is not a probability.",
+  "Trash points handled": "Trash points handled"
 }

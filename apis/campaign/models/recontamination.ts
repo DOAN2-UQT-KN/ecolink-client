@@ -2,12 +2,10 @@
 export type RiskTier = 'high' | 'medium' | 'low';
 
 export interface ICellRisk {
-  cell_key: string;
-  /** The model's relative score (0..1). Never show it as a percentage. */
-  score: number;
   tier: RiskTier;
-  /** "Top N %" of the run's cells. */
-  top_percent: number;
+  /** Admins only: the model cell and its relative score (0..1). Never show it as a percentage. */
+  cell_key?: string;
+  score?: number;
 }
 
 export interface IRecontaminationCell {
@@ -16,6 +14,7 @@ export interface IRecontaminationCell {
   center_lng: number;
   cleaned_at: string;
   outcome: 'cleaned' | 'partial' | string;
+  reports_handled: number;
   /** Another campaign cleaned the cell again then; later reports count for that campaign. */
   recleaned_at: string | null;
   recurrence_count: number;
@@ -29,6 +28,8 @@ export interface ICampaignRecontamination {
   risk_model_version: string | null;
   summary: {
     cells_cleaned: number;
+    /** "Điểm rác đã xử lý": reports handled on the campaign's cleanups. */
+    reports_handled: number;
     cells_with_recurrence: number;
     high_risk_cells: number;
     median_days_to_first_recurrence: number | null;
