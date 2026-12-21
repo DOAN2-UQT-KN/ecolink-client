@@ -13,7 +13,7 @@ import {
   mapValidationPath,
   transformToApiData,
 } from '../_services/incident.service';
-import { useRouter } from '@/libs/router';
+import { useRouter, useSearchParams } from '@/libs/router';
 import { queryClient } from '@/libs/queryClient';
 
 interface IncidentContextType {
@@ -43,8 +43,24 @@ async function uploadImage(image: IncidentImage): Promise<{ image: IncidentImage
     : { image: { source: url }, payload: { url } };
 }
 
+/** `?lat&lng&risk_cell&risk_version` from a risk-map prompt ("There is trash"): start at that cell. */
+function readRiskPrefill(params: URLSearchParams) {
+  const lat = Number(params.get('lat'));
+  const lng = Number(params.get('lng'));
+  const hasPosition = params.has('lat') && params.has('lng') && Number.isFinite(lat) && Number.isFinite(lng);
+  const cellKey = params.get('risk_cell');
+  const version = params.get('risk_version');
+  return {
+    position: hasPosition ? { lat, lng } : null,
+    riskCell: hasPosition && cellKey && version ? { cell_key: cellKey, version } : undefined,
+  };
+}
+
 export const IncidentProvider = ({ children }: { children: ReactNode }) => {
   const router = useRouter();
+  const searchParams = useSearchParams();
+  // Read once: the form keeps its own state after the first render.
+  const [prefill] = React.useState(() => readRiskPrefill(searchParams));
   const { t, i18n } = useTranslation();
 
   const [isUploading, setIsUploading] = React.useState(false);
@@ -55,8 +71,8 @@ export const IncidentProvider = ({ children }: { children: ReactNode }) => {
     defaultValues: {
       title: '',
       description: '',
-      latitude: undefined,
-      longitude: undefined,
+      latitude: prefill.position?.lat,
+      longitude: prefill.position?.lng,
       detailAddress: '',
       category: '',
       wasteTypes: [],
@@ -135,11 +151,11 @@ export const IncidentProvider = ({ children }: { children: ReactNode }) => {
       // Keep the URLs in the form so a retry after a network error does not upload again.
       form.setValue('images', uploaded.map((u) => u.image));
       createIncident({
-        data: transformToApiData(data, uploaded.map((u) => u.payload)),
+        data: { ...transformToApiData(data, uploaded.map((u) => u.payload)), risk_cell: prefill.riskCell },
         idempotencyKey: idempotencyKeyRef.current,
       });
     },
-    [createIncident, form, t],
+    [createIncident, form, prefill.riskCell, t],
   );
 
   const contextValue = useMemo(
