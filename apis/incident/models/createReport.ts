@@ -19,6 +19,8 @@ export interface ICreateReportRequest {
   longitude?: number;
   detail_address?: string;
   images: ICreateReportImage[];
+  /** The risk-map cell whose "There is trash" led here; only links the report to it. */
+  risk_cell?: { cell_key: string; version: string };
 }
 
 export type ICreateReportResponse = IBaseResponse<{

@@ -146,10 +146,11 @@ export interface IFeedDonePayload {
 }
 
 export interface IFeedRiskPayload {
-  site_key: string;
-  address: string;
+  cell_key: string;
+  version: string;
   latitude: number;
   longitude: number;
+  distance_m: number;
 }
 
 export interface IFeedMilestonePayload {

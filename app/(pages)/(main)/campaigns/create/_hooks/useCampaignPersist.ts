@@ -10,6 +10,7 @@ import showMessage, { MessageLevel, MessageType } from '@/utils/showMessage';
 import { useCreateCampaign } from '@/apis/campaign/createCampaign';
 import { useUpdateCampaign } from '@/apis/campaign/updateCampaign';
 import { useSubmitCampaign } from '@/apis/campaign/submitCampaign';
+import { recordAreaSuggestion } from '@/apis/campaign/recordAreaSuggestion';
 import type { ICampaign } from '@/apis/campaign/models/campaign';
 import type { ICampaignValidationIssue } from '@/apis/campaign/models/lifecycle';
 import { CAMPAIGN_ISSUE_MESSAGES, isApprovedEdit } from '@/constants/campaignLifecycle';
@@ -68,6 +69,20 @@ export function useCampaignPersist({
   const [saved, setSaved] = useState<ICampaign | undefined>(campaign);
   const [issues, setIssues] = useState<ICampaignValidationIssue[]>([]);
   const [takenReportIds, setTakenReportIds] = useState<string[]>([]);
+  /** "campaignId:cellKey" already recorded as started from a suggestion (UC02). */
+  const recordedAreasRef = useRef<Set<string>>(new Set());
+
+  /** Best effort: counting campaigns started from a suggestion never blocks a save. */
+  const recordSuggestedAreas = useCallback((id: string, data: CampaignFormValues) => {
+    for (const point of data.meeting_points) {
+      const key = point.suggested_cell_key;
+      if (!key || recordedAreasRef.current.has(`${id}:${key}`)) continue;
+      recordedAreasRef.current.add(`${id}:${key}`);
+      void recordAreaSuggestion({ campaignId: id, cell_key: key }).catch(() => {
+        recordedAreasRef.current.delete(`${id}:${key}`);
+      });
+    }
+  }, []);
 
   const { mutateAsync: createAsync, isPending: isCreating } = useCreateCampaign({
     messageSuccess: undefined,
@@ -149,20 +164,33 @@ export function useCampaignPersist({
         const res = await updateAsync({ id: campaignId, data: rest });
         if (res.data?.campaign) setSaved(res.data.campaign);
         reReviewRef.current = Boolean(res.data?.campaign?.re_review);
+        recordSuggestedAreas(campaignId, data);
         return campaignId;
       }
       const res = await createAsync(payload);
       const id = res.data?.campaign?.id;
       if (res.data?.campaign) setSaved(res.data.campaign);
       // Later saves update this draft instead of creating another one.
-      if (id) setCampaignId(id);
+      if (id) {
+        setCampaignId(id);
+        recordSuggestedAreas(id, data);
+      }
       return id;
     } catch (error) {
       // cast: usePost rejects with the API error body, not an Error.
       applyServerErrors(error as CampaignApiError);
       return undefined;
     }
-  }, [applyServerErrors, campaignId, createAsync, currentUserId, form, showStep, updateAsync]);
+  }, [
+    applyServerErrors,
+    campaignId,
+    createAsync,
+    currentUserId,
+    form,
+    recordSuggestedAreas,
+    showStep,
+    updateAsync,
+  ]);
 
   const approvedEdit = isApprovedEdit(saved ?? campaign);
   const [savedMajor, setSavedMajor] = useState(() =>
