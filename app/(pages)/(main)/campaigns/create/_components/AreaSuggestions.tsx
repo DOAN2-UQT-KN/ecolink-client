@@ -26,6 +26,8 @@ import { useCampaign } from '../_context/CampaignContext';
 const RADIUS_OPTIONS_KM = [2, 5, 10] as const;
 /** Radius that covers a whole 250 m area around the centroid of its waste points. */
 const AREA_COVER_RADIUS_KM = 0.4;
+/** Areas without waste points shown before "Show more", so they do not bury the ones to clean. */
+const EMPTY_AREAS_SHOWN = 3;
 const DAY_MS = 24 * 60 * 60 * 1000;
 
 const RISK_LABEL: Record<RiskLevel, string> = {
@@ -65,6 +67,7 @@ const AreaSuggestions = memo(function AreaSuggestions({ index }: { index: number
   const [open, setOpen] = useState(false);
   const [center, setCenter] = useState<Center | null>(null);
   const [radiusKm, setRadiusKm] = useState<number>(5);
+  const [showAll, setShowAll] = useState(false);
   const [requested, setRequested] = useState<Set<string>>(new Set());
 
   const pointCenter: Center | null =
@@ -85,6 +88,10 @@ const AreaSuggestions = memo(function AreaSuggestions({ index }: { index: number
     { staleTime: 60_000 },
   );
   const areas = data?.data?.areas ?? [];
+  // The API sorts areas with waste points first, then the rest by forecast and distance.
+  const collapsedCount =
+    areas.filter((a) => a.free_report_count > 0).length + EMPTY_AREAS_SHOWN;
+  const visibleAreas = showAll ? areas : areas.slice(0, collapsedCount);
 
   const { mutate: requestVerification, isPending: isRequesting } = useRequestRiskVerification();
 
@@ -199,7 +206,7 @@ const AreaSuggestions = memo(function AreaSuggestions({ index }: { index: number
                   </TableRow>
                 </TableHeader>
                 <TableBody>
-                  {areas.map((area) => {
+                  {visibleAreas.map((area) => {
                     const waited = waitedDays(area.waiting_since);
                     const picked = point?.suggested_cell_key === area.cell_key;
                     return (
@@ -252,6 +259,17 @@ const AreaSuggestions = memo(function AreaSuggestions({ index }: { index: number
                   })}
                 </TableBody>
               </Table>
+              {areas.length > collapsedCount && (
+                <Button
+                  type="button"
+                  size="small"
+                  variant="outlined-brown"
+                  className="mt-2"
+                  onClick={() => setShowAll(!showAll)}
+                >
+                  {showAll ? t('Show less') : t('Show more')}
+                </Button>
+              )}
             </div>
           )}
         </>
