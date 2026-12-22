@@ -409,7 +409,7 @@ export function DataTable<T>({
                           onClick={onRetry}
                           className="border-input text-foreground hover:bg-muted"
                         >
-                          Retry
+                          {t('Retry')}
                         </Button>
                       )}
                     </div>

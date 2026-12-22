@@ -35,7 +35,12 @@ export const Breadcrumbs: React.FC<BreadcrumbsProps> = ({ breadcrumbs, isAdmin =
               {item.type === "link" ? (
                 <BreadcrumbLink
                   className={cn("text-button-accent-hover cursor-pointer", isAdmin && "text-muted-foreground hover:text-foreground")}
-                  onClick={() => router.push(item.path)}
+                  // Without href the link cannot be reached by keyboard.
+                  href={item.path}
+                  onClick={(event) => {
+                    event.preventDefault();
+                    router.push(item.path);
+                  }}
                 >
                   {t(item.label)}
                 </BreadcrumbLink>

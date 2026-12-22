@@ -15,6 +15,12 @@ import {
   DataTable,
   type DataTableColumn,
 } from "@/components/admin/shared/DataTable";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { useUrlTab } from "@/hooks/useUrlTab";
+
+import { ForecastEffectiveness } from "./_components/ForecastEffectiveness";
+
+const TABS = ["checks", "effectiveness"] as const;
 
 const STATUS_LABEL: Record<CellVerdictStatus, string> = {
   has_trash: "Has trash",
@@ -39,6 +45,7 @@ const TIER_LABEL: Record<RiskTier, string> = {
 /** What people found when they went to check the cells of the risk model, per run and cell. */
 export default function AdminRiskSitesPage() {
   const { t } = useTranslation();
+  const [tab, setTab] = useUrlTab(TABS, "checks");
   const [pagination, setPagination] = useState({ page: 1, pageSize: 20 });
   const { data, isLoading } = useGetRiskSites({
     page: pagination.page,
@@ -134,25 +141,38 @@ export default function AdminRiskSitesPage() {
   return (
     <div className="space-y-6">
       <Breadcrumbs breadcrumbs={breadcrumbs} isAdmin={true} />
-      <DataTable
-        columns={columns}
-        data={rows}
-        loading={isLoading}
-        rowKey={(row: IRiskSiteRow) => `${row.version ?? ""}|${row.cell_key}`}
-        emptyTitle={t("No answers yet")}
-        emptyDescription={t(
-          "Answers appear here after people mark a place on the trash risk map.",
-        )}
-        pagination={{
-          page: pagination.page,
-          pageSize: pagination.pageSize,
-          total,
-          onPageChange: (page: number) =>
-            setPagination((p) => ({ ...p, page })),
-          onPageSizeChange: (pageSize: number) =>
-            setPagination({ page: 1, pageSize }),
-        }}
-      />
+      <Tabs value={tab} onValueChange={setTab} className="gap-4">
+        <div className="max-w-full overflow-x-auto">
+          <TabsList className="h-10 border border-border bg-card">
+            <TabsTrigger value="checks">{t("Risk site checks")}</TabsTrigger>
+            <TabsTrigger value="effectiveness">{t("Forecast effectiveness")}</TabsTrigger>
+          </TabsList>
+        </div>
+        <TabsContent value="checks">
+          <DataTable
+            columns={columns}
+            data={rows}
+            loading={isLoading}
+            rowKey={(row: IRiskSiteRow) => `${row.version ?? ""}|${row.cell_key}`}
+            emptyTitle={t("No answers yet")}
+            emptyDescription={t(
+              "Answers appear here after people mark a place on the trash risk map.",
+            )}
+            pagination={{
+              page: pagination.page,
+              pageSize: pagination.pageSize,
+              total,
+              onPageChange: (page: number) =>
+                setPagination((p) => ({ ...p, page })),
+              onPageSizeChange: (pageSize: number) =>
+                setPagination({ page: 1, pageSize }),
+            }}
+          />
+        </TabsContent>
+        <TabsContent value="effectiveness">
+          <ForecastEffectiveness />
+        </TabsContent>
+      </Tabs>
     </div>
   );
 }

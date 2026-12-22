@@ -166,6 +166,14 @@ export function getNotificationHref(
     case 'REPORT_READY':
     case 'REPORT_APPROVED':
       return reportId ? `/incidents/${reportId}` : null;
+    case 'AREA_SUPPORT_REQUEST': {
+      // The owner can create a campaign there; the request itself takes no reply.
+      const slug = p.organizationSlug ?? p.organization_slug;
+      return typeof slug === 'string' && slug ? `/organizations/${slug}/manage/campaigns` : null;
+    }
+    // The map's "Find areas near me" lists the spots around the resident.
+    case 'AREA_VERIFY_INVITE':
+      return '/risk-map';
     default:
       return null;
   }

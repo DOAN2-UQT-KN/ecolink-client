@@ -91,6 +91,7 @@ export const router = createBrowserRouter([
         element: <AdminLayout />,
         children: [
           { index: true, element: lazyPage(() => import("@/app/(pages)/(admin)/admin/page"), "admin") },
+          { path: "areas/:areaId", element: lazyPage(() => import("@/app/(pages)/(admin)/admin/areas/[areaId]/page"), "admin-area-detail") },
           { path: "campaigns", element: lazyPage(() => import("@/app/(pages)/(admin)/admin/campaigns/page"), "admin-campaigns") },
           { path: "reports", element: lazyPage(() => import("@/app/(pages)/(admin)/admin/reports/page"), "admin-reports") },
           { path: "reports/:id", element: lazyPage(() => import("@/app/(pages)/(admin)/admin/reports/[id]/page"), "admin-report-detail") },

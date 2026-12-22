@@ -6,6 +6,12 @@
  * Codes not listed here fall back to the server's own message.
  */
 const API_ERROR_MESSAGES: Record<string, string> = {
+  AREA_SUPPORT_NOT_SENT: "No support request was sent",
+  AREA_INVITE_COOLDOWN:
+    "Residents were notified about this area less than 7 days ago. Nothing was sent.",
+  AREA_NO_SPOT_TO_VERIFY: "There is no spot left to verify in this area. Nothing was sent.",
+  RESIDENT_LOOKUP_UNAVAILABLE:
+    "Could not check nearby residents. Nothing was sent or recorded. Please try again.",
   AT_LEAST_ONE_OWNER: "Add at least one owner",
   TOO_MANY_OWNERS: "An application can have at most 5 owners",
   DUPLICATE_OWNER_EMAIL: "The same email is listed twice in the owner list",
