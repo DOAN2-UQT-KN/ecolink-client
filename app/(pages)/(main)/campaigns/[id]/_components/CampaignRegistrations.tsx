@@ -24,7 +24,7 @@ import { Link } from '@/libs/router';
 import { useCampaignDetail } from '../_hooks/useCampaignDetail';
 import { AvatarList } from '@/components/client/shared/AvatarList';
 import { CloseShiftButton } from './CloseShiftButton';
-import { ShiftFillBar } from './ShiftFillBar';
+import { ShiftFillBar } from '@/modules/ShiftRegistration';
 import { dayLabel, hhmm, meetingPointName } from '@/utils/campaignLabels';
 
 

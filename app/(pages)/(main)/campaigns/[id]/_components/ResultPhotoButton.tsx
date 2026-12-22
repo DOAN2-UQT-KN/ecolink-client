@@ -8,7 +8,7 @@ import type { IResultPhotoCheck, ResultPhotoSide } from '@/apis/campaign/models/
 import showMessage, { MessageLevel, MessageType } from '@/utils/showMessage';
 import { isImageFile, MAX_RESULT_PHOTO_BYTES } from '../_services/shiftResult.service';
 import { ResultPhotoPinDialog } from './ResultPhotoPinDialog';
-import { UploadLabel } from './UploadLabel';
+import { UploadLabel } from '@/components/client/shared/UploadLabel';
 
 /**
  * Photos before / after of a waste point (result verification, Layer 1): picked, pinned on the map

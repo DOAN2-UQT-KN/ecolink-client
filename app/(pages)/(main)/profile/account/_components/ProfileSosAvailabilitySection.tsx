@@ -37,12 +37,20 @@ export function ProfileSosAvailabilitySection() {
   const [enabled, setEnabled] = useState(false);
   const [schedule, setSchedule] = useState<ISosAvailabilityWindow[]>([]);
   const [error, setError] = useState<string | null>(null);
+  const [editing, setEditing] = useState(false);
 
   useEffect(() => {
     if (!availability) return;
     setEnabled(availability.enabled);
     setSchedule(availability.schedule ?? []);
   }, [availability]);
+
+  const cancelEdit = () => {
+    setEnabled(availability?.enabled ?? false);
+    setSchedule(availability?.schedule ?? []);
+    setError(null);
+    setEditing(false);
+  };
 
   const save = useUpdateAvailability();
   const sendLocation = useUpdateAvailabilityLocation();
@@ -72,6 +80,7 @@ export function ProfileSosAvailabilitySection() {
     }
     try {
       await save.mutateAsync({ enabled, schedule });
+      setEditing(false);
     } catch {
       // usePost surfaces API errors.
       return;
@@ -113,6 +122,17 @@ export function ProfileSosAvailabilitySection() {
         </div>
         {isLoading ? (
           <Skeleton className="h-7 w-12 rounded-full" />
+        ) : !editing ? (
+          <span
+            className={cn(
+              'shrink-0 rounded-full px-3 py-1 text-sm font-medium',
+              enabled
+                ? 'bg-button-accent/10 text-button-accent'
+                : 'bg-zinc-100 text-foreground-secondary',
+            )}
+          >
+            {enabled ? t('On') : t('Off')}
+          </span>
         ) : (
           <button
             type="button"
@@ -148,13 +168,14 @@ export function ProfileSosAvailabilitySection() {
               className="flex flex-col gap-2 rounded-lg border border-[rgba(136,122,71,0.3)] p-3 sm:flex-row sm:items-center sm:justify-between"
             >
               <div className="flex flex-wrap gap-1">
-                {WEEK_DAYS.map((d) => {
+                {WEEK_DAYS.filter((d) => editing || w.days.includes(d.value)).map((d) => {
                   const active = w.days.includes(d.value);
                   return (
                     <button
                       key={d.value}
                       type="button"
                       aria-pressed={active}
+                      disabled={!editing}
                       onClick={() => toggleDay(i, d.value)}
                       className={cn(
                         'size-9 rounded-full border text-xs font-medium transition',
@@ -168,60 +189,85 @@ export function ProfileSosAvailabilitySection() {
                   );
                 })}
               </div>
-              <div className="flex items-center gap-2">
-                <Input
-                  type="time"
-                  value={w.from}
-                  onChange={(e) => updateWindow(i, { from: e.target.value })}
-                  className="w-28"
-                  aria-label={t('From')}
-                />
-                <span className="text-foreground-tertiary">–</span>
-                <Input
-                  type="time"
-                  value={w.to}
-                  onChange={(e) => updateWindow(i, { to: e.target.value })}
-                  className="w-28"
-                  aria-label={t('To')}
-                />
-                <button
-                  type="button"
-                  onClick={() => setSchedule((prev) => prev.filter((_, j) => j !== i))}
-                  className="rounded-full p-1.5 text-red-500 bg-red-100 hover:bg-red-200"
-                  aria-label={t('Remove')}
-                >
-                  <TbTrash className="size-4" />
-                </button>
-              </div>
+              {editing ? (
+                <div className="flex items-center gap-2">
+                  <Input
+                    type="time"
+                    value={w.from}
+                    onChange={(e) => updateWindow(i, { from: e.target.value })}
+                    className="w-28"
+                    aria-label={t('From')}
+                  />
+                  <span className="text-foreground-tertiary">–</span>
+                  <Input
+                    type="time"
+                    value={w.to}
+                    onChange={(e) => updateWindow(i, { to: e.target.value })}
+                    className="w-28"
+                    aria-label={t('To')}
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setSchedule((prev) => prev.filter((_, j) => j !== i))}
+                    className="rounded-full p-1.5 text-red-500 bg-red-100 hover:bg-red-200"
+                    aria-label={t('Remove')}
+                  >
+                    <TbTrash className="size-4" />
+                  </button>
+                </div>
+              ) : (
+                <span className="text-sm font-medium text-foreground-secondary">
+                  {w.from} – {w.to}
+                </span>
+              )}
             </div>
           ))}
-          <div>
-            <Button
-              type="button"
-              variant="outlined-brown"
-              size="small"
-              iconLeft={<TbPlus className="size-4" aria-hidden />}
-              onClick={() => setSchedule((prev) => [...prev, { ...NEW_WINDOW }])}
-            >
-              {t('Add time window')}
-            </Button>
-          </div>
+          {editing ? (
+            <div className="flex justify-end">
+              <Button
+                type="button"
+                variant="outlined-brown"
+                size="medium"
+                iconLeft={<TbPlus className="size-4" aria-hidden />}
+                onClick={() => setSchedule((prev) => [...prev, { ...NEW_WINDOW }])}
+              >
+                <span className="text-base">{t('Add time window')}</span>
+              </Button>
+            </div>
+          ) : null}
         </div>
       ) : null}
 
       {error ? <p className="mt-2 text-red-500 text-sm">{error}</p> : null}
 
-      <div className="mt-4 flex justify-end">
-        <Button
-          type="button"
-          variant="brown"
-          size="medium"
-          isDisabled={!dirty}
-          isLoading={save.isPending}
-          onClick={() => void handleSave()}
-        >
-          {t('Save')}
-        </Button>
+      <div className="mt-4 flex justify-end gap-2">
+        {editing ? (
+          <>
+            <Button type="button" variant="outlined-brown" size="medium" onClick={cancelEdit}>
+              {t('Cancel')}
+            </Button>
+            <Button
+              type="button"
+              variant="brown"
+              size="medium"
+              isDisabled={!dirty}
+              isLoading={save.isPending}
+              onClick={() => void handleSave()}
+            >
+              {t('Save')}
+            </Button>
+          </>
+        ) : (
+          <Button
+            type="button"
+            variant="brown"
+            size="medium"
+            isDisabled={isLoading}
+            onClick={() => setEditing(true)}
+          >
+            {t('Edit')}
+          </Button>
+        )}
       </div>
     </section>
   );

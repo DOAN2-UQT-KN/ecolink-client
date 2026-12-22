@@ -1,8 +1,6 @@
 import type { IGetCampaignsRequest } from "@/apis/campaign/models/getCampaigns";
 import { STATUS } from "@/constants/status";
 
-export type CampaignSearchViewMode = "explore" | "mine";
-
 export const DEFAULT_CAMPAIGN_SEARCH_STATUSES = [
   STATUS.UPCOMING,
   STATUS.ACTIVE,
@@ -24,10 +22,6 @@ export const CAMPAIGN_STATUS_OPTIONS = [
   { label: "Waiting Confirmed", value: STATUS.WAITING_CONFIRMED },
   { label: "Completed", value: STATUS.COMPLETED },
 ] as const;
-
-export function parseViewMode(tabValue: string | undefined): CampaignSearchViewMode {
-  return tabValue === "mine" ? "mine" : "explore";
-}
 
 function parseStatuses(
   value: number[] | string | undefined,

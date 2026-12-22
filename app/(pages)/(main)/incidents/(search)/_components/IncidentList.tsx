@@ -2,7 +2,8 @@ import React, { memo, useCallback } from "react";
 import { useTranslation } from "react-i18next";
 import { useIncidentSearch } from "../_context/IncidentSearchContext";
 import { usePathname, useRouter, useSearchParams } from "@/libs/router";
-import ReportDetailCard from "@/modules/ReportDetailCard/ReportDetailCard";
+import { ReportPost } from "@/app/(pages)/(main)/(hompage)/_components/feed/ReportPost";
+import { incidentToFeedReport } from "@/app/(pages)/(main)/(hompage)/_services/feed.service";
 import { Skeleton } from "@/components/ui/skeleton";
 import {
   Empty,
@@ -94,7 +95,7 @@ export const IncidentList = memo(function IncidentList() {
     <div className="flex-1 space-y-8 pb-10 ">
       <div className="flex flex-col gap-6 animate-in fade-in slide-in-from-bottom-4 duration-700">
         {reports.map((incident) => (
-          <ReportDetailCard key={incident.id} incident={incident} />
+          <ReportPost key={incident.id} item={incidentToFeedReport(incident)} listMode />
         ))}
       </div>
 

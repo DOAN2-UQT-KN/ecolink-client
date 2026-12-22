@@ -5,7 +5,7 @@ import { TbArrowRight, TbPencil } from 'react-icons/tb';
 import { Button } from '@/components/client/shared/Button';
 import { useRouter } from '@/libs/router';
 import useAuthStore from '@/stores/useAuthStore';
-import { JoinShiftsDialog } from './JoinShiftsDialog';
+import { JoinShiftsDialog } from '@/modules/ShiftRegistration';
 
 export function JoinShiftsCta({
   campaignId,

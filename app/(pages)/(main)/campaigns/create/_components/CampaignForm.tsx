@@ -1,11 +1,7 @@
-import { useEffect, useMemo, useState } from "react";
+import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { format } from "date-fns";
 
-import {
-  BreadcrumbItemProps,
-  Breadcrumbs,
-} from "@/components/client/shared/Breadcrumbs";
 import { Button } from "@/components/client/shared/Button";
 import { Stepper } from "@/components/client/shared/Stepper";
 import {
@@ -17,7 +13,6 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 
-import { cn } from "@/libs/utils";
 import dynamic from "@/libs/dynamic";
 import { Skeleton } from "@/components/ui/skeleton";
 import {
@@ -53,7 +48,6 @@ function CampaignForm() {
   const { t } = useTranslation("common");
   const {
     campaign,
-    organization,
     saveDraft,
     submitForReview,
     isSaving,
@@ -70,7 +64,6 @@ function CampaignForm() {
     approvedEdit,
     hasMajorChange,
   } = useCampaign();
-  const [isScrolled, setIsScrolled] = useState(false);
   /** A save waiting for the manager to accept sending the campaign back for review. */
   const [pendingSave, setPendingSave] = useState<(() => Promise<void>) | null>(null);
 
@@ -79,31 +72,6 @@ function CampaignForm() {
     if (approvedEdit && hasMajorChange()) setPendingSave(() => action);
     else void action();
   };
-
-  useEffect(() => {
-    const handleScroll = () => {
-      setIsScrolled(window.scrollY > 10);
-    };
-    window.addEventListener("scroll", handleScroll);
-    return () => window.removeEventListener("scroll", handleScroll);
-  }, []);
-
-  // A new campaign is started from its organization's page, so the trail leads back there.
-  const breadcrumbs = useMemo<BreadcrumbItemProps[]>(
-    () =>
-      campaign || !organization
-        ? [
-            { label: "Home", path: "/", type: "link" },
-            { label: "My campaigns", path: "/campaigns/me", type: "link" },
-            { label: "Edit campaign", path: "#", type: "page" },
-          ]
-        : [
-            { label: "Home", path: "/", type: "link" },
-            { label: organization.name, path: `/organizations/${organization.id}`, type: "link" },
-            { label: "Create campaign", path: "#", type: "page" },
-          ],
-    [campaign, organization],
-  );
 
   const stepItems = CAMPAIGN_STEPS.map((id) => ({ id, label: t(STEP_LABELS[id]) }));
 
@@ -114,16 +82,7 @@ function CampaignForm() {
 
   return (
     <div className="w-full h-full">
-      <div
-        className={cn(
-          "sticky top-0 z-[45] bg-background-primary pb-4 -mx-4 px-4 lg:-mx-20 lg:px-20",
-          isScrolled ? "pt-[100px]" : "pt-0",
-        )}
-      >
-        <Breadcrumbs breadcrumbs={breadcrumbs} />
-      </div>
-
-      <div className="flex flex-col gap-[30px] w-full h-full pt-5">
+      <div className="flex flex-col gap-[30px] w-full h-full">
         {campaign && (
           <div className="flex flex-col gap-1 rounded-[10px] border border-[rgba(136,122,71,0.5)] bg-white/80 px-5 py-4 text-sm">
             <span>

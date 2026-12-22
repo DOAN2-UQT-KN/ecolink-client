@@ -4,7 +4,6 @@ import { usePathname, useRouter, useSearchParams } from "@/libs/router";
 
 import type { ICampaign } from "@/apis/campaign/models/campaign";
 import { useGetCampaigns } from "@/apis/campaign/getCampaigns";
-import { useGetMyCampaigns } from "@/apis/campaign/getMyCampaigns";
 import useGetParam from "@/hooks/useGetParam";
 import type { IGetCampaignsRequest } from "@/apis/campaign/models/getCampaigns";
 
@@ -12,9 +11,7 @@ import {
   buildCampaignSearchFilters,
   CAMPAIGN_PAGE_SIZE,
   type CampaignSearchFilters,
-  type CampaignSearchViewMode,
   isDefaultCampaignStatuses,
-  parseViewMode,
   serializeStatuses,
 } from "../_services/campaignSearch.service";
 
@@ -27,8 +24,6 @@ interface CampaignSearchContextType {
     pageSize: number;
   };
   setPagination: (pagination: { current: number; pageSize: number }) => void;
-  viewMode: CampaignSearchViewMode;
-  setViewMode: (mode: CampaignSearchViewMode) => void;
   filters: CampaignSearchFilters;
   setFilters: (filters: Partial<CampaignSearchFilters>) => void;
   resetFilters: () => void;
@@ -65,13 +60,6 @@ export const CampaignSearchProvider = ({ children }: { children: ReactNode }) =>
       setPagination((prev) => (prev.current === 1 ? prev : { ...prev, current: 1 }));
     },
     [pathname, router, searchParams],
-  );
-
-  const viewMode = parseViewMode(useGetParam<string>("tab", "string", undefined));
-
-  const setViewMode = useCallback(
-    (mode: CampaignSearchViewMode) => replaceParams({ tab: mode === "mine" ? "mine" : undefined }),
-    [replaceParams],
   );
 
   // The URL is the only source of the filters.
@@ -119,16 +107,9 @@ export const CampaignSearchProvider = ({ children }: { children: ReactNode }) =>
     [filters.search, filters.statuses, pagination],
   );
 
-  const exploreQuery = useGetCampaigns(requestParams, {
-    enabled: viewMode === "explore",
+  const queryResult = useGetCampaigns(requestParams, {
     placeholderData: keepPreviousData,
   });
-  const myQuery = useGetMyCampaigns(requestParams, {
-    enabled: viewMode === "mine",
-    placeholderData: keepPreviousData,
-  });
-
-  const queryResult = viewMode === "mine" ? myQuery : exploreQuery;
   const campaigns = useMemo<ICampaign[]>(
     () => queryResult.data?.data?.campaigns ?? [],
     [queryResult.data],
@@ -142,8 +123,6 @@ export const CampaignSearchProvider = ({ children }: { children: ReactNode }) =>
       total,
       pagination,
       setPagination,
-      viewMode,
-      setViewMode,
       filters,
       setFilters,
       resetFilters,
@@ -157,9 +136,7 @@ export const CampaignSearchProvider = ({ children }: { children: ReactNode }) =>
       queryResult.refetch,
       resetFilters,
       setFilters,
-      setViewMode,
       total,
-      viewMode,
     ],
   );
 

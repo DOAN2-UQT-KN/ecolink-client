@@ -8,7 +8,7 @@ import { AvatarList } from '@/components/client/shared/AvatarList';
 import { Pill } from '@/components/ui/Pill';
 import ReportSummaryCard from '@/modules/ReportSummaryCard';
 import { ChangeShiftLeaderButton } from '../../../_components/ChangeShiftLeaderButton';
-import { ShiftFillBar } from '../../../_components/ShiftFillBar';
+import { ShiftFillBar } from '@/modules/ShiftRegistration';
 import { useCampaignDetail } from '../../../_hooks/useCampaignDetail';
 import { useCampaignManagersList } from '../../../../_hooks/useCampaignManagersList';
 import { hhmm } from '@/utils/campaignLabels';

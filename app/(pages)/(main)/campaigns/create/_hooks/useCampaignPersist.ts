@@ -213,7 +213,7 @@ export function useCampaignPersist({
     try {
       await submitAsync(id);
       refreshCampaign(id);
-      router.push('/campaigns/me');
+      router.push(`/campaigns/${id}`);
     } catch (error) {
       // cast: usePost rejects with the API error body, not an Error.
       applyServerErrors(error as CampaignApiError);

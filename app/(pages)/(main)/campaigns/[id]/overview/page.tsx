@@ -3,7 +3,6 @@ import { useTranslation } from "react-i18next";
 import { TbPencil } from "react-icons/tb";
 
 import { useGetCampaignById } from "@/apis/campaign/getCampaignById";
-import { BreadcrumbItemProps } from "@/components/client/shared/Breadcrumbs";
 import { Button } from "@/components/client/shared/Button";
 import { CampaignStatusTag } from "@/components/ui/CampaignStatusTag";
 import { CAMPAIGN_STATUS, canEditCampaign } from "@/constants/campaignLifecycle";
@@ -33,24 +32,10 @@ export default function CampaignOverviewPage() {
   const values = useMemo(() => (campaign ? campaignToFormValues(campaign) : null), [campaign]);
 
   const title = campaign ? localizedTitle(campaign) : "";
-  // `Breadcrumbs` runs every label through `t()` itself, so these stay raw.
-  const breadcrumbs: BreadcrumbItemProps[] = [
-    { label: "Home", path: "/", type: "link" },
-    ...(campaign?.organization
-      ? [
-          {
-            label: campaign.organization.name,
-            path: `/organizations/${campaign.organization.slug ?? campaign.organization_id}`,
-            type: "link" as const,
-          },
-        ]
-      : []),
-    { label: title || "Campaign", path: `/campaigns/${id}/overview`, type: "page" },
-  ];
 
   if (isLoading) {
     return (
-      <ApplicationPageLayout breadcrumbs={breadcrumbs}>
+      <ApplicationPageLayout>
         <ApplicationDetailsSkeleton />
       </ApplicationPageLayout>
     );
@@ -58,7 +43,7 @@ export default function CampaignOverviewPage() {
 
   if (isError || !campaign || !values) {
     return (
-      <ApplicationPageLayout breadcrumbs={breadcrumbs}>
+      <ApplicationPageLayout>
         <div className="flex flex-col items-start gap-2">
           <h2 className="font-display-6 font-semibold !text-button-accent">
             {t("Campaign not found")}
@@ -72,7 +57,7 @@ export default function CampaignOverviewPage() {
   const editPath = `/campaigns/${campaign.id}/edit`;
 
   return (
-    <ApplicationPageLayout breadcrumbs={breadcrumbs}>
+    <ApplicationPageLayout>
       <div className="flex flex-wrap items-center gap-3">
         <h2 className="font-display-6 font-semibold !text-button-accent">{title}</h2>
         <CampaignStatusTag status={campaign.status} />

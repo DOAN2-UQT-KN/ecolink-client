@@ -2,7 +2,6 @@ import { Suspense } from 'react';
 import { useParams } from '@/libs/router';
 import { useTranslation } from 'react-i18next';
 
-import { Breadcrumbs } from '@/components/client/shared/Breadcrumbs';
 import { Skeleton } from '@/components/ui/skeleton';
 
 import { CampaignTabs } from './_components/CampaignTabs';
@@ -13,7 +12,6 @@ import { Button } from '@/components/client/shared/Button';
 import { STATUS } from '@/constants/status';
 import { CAMPAIGN_REGISTRABLE_STATUSES, CAMPAIGN_STATUS } from '@/constants/campaignLifecycle';
 import { ConfirmPopoverModal } from '@/components/client/shared/ConfirmPopoverModal';
-import { useLocalizedDisplay } from '@/hooks/useLocalizedDisplay';
 
 import { CampaignAttendanceCheckInHandler } from './_components/CampaignAttendanceCheckInHandler';
 import { JoinShiftsCta } from './_components/JoinShiftsCta';
@@ -29,11 +27,9 @@ import { SosButton } from '@/components/sos/SosButton';
 import { shiftLabel } from '@/utils/campaignLabels';
 import { refreshCampaign } from '../_services/campaignCache.service';
 import { CampaignNotFound } from './_components/CampaignNotFound';
-import { campaignCrumbs } from './_services/breadcrumbs';
 
 function CampaignDetailBody() {
   const { t } = useTranslation('common');
-  const { title: localizedTitle } = useLocalizedDisplay();
   const {
     campaignId,
     campaign,
@@ -85,11 +81,6 @@ function CampaignDetailBody() {
     Boolean(campaign?.completion_submitted_at) &&
     (campaign?.status === STATUS.WAITING_CONFIRMED || campaign?.status === STATUS.COMPLETED);
 
-  const breadcrumbs = campaignCrumbs(
-    campaignId,
-    campaign ? localizedTitle(campaign).trim() || 'Campaign' : 'Campaign',
-  );
-
   if (isLoading) {
     return (
       <div className="max-w-7xl mx-auto w-full px-4 lg:px-8 pb-10">
@@ -122,7 +113,6 @@ function CampaignDetailBody() {
   if (isError || !campaign) {
     return (
       <div className="max-w-7xl mx-auto w-full px-4 lg:px-8 pb-10">
-        <Breadcrumbs breadcrumbs={breadcrumbs} />
         <div className="flex justify-center pt-16">
           <CampaignNotFound
             title={t('Campaign not found')}
@@ -135,9 +125,7 @@ function CampaignDetailBody() {
 
   return (
     <div className="max-w-7xl mx-auto w-full px-4 lg:px-8 pb-10 animate-in fade-in duration-500">
-      <Breadcrumbs breadcrumbs={breadcrumbs} />
-
-      <div className="pt-5 space-y-6">
+      <div className="space-y-6">
         {underReReview && (
           <div
             className="rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-950"

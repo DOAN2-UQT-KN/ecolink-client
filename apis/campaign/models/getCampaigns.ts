@@ -13,6 +13,8 @@ export interface IGetCampaignsRequest {
   radius_km?: number;
 
   is_owner?: boolean;
+  /** Only campaigns where the caller holds an active shift registration (wins over is_owner). */
+  joined?: boolean;
   /** Admin review queue: leave out organizations the admin belongs to. */
   excludeMemberOrgs?: boolean;
 }

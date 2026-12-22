@@ -2,13 +2,14 @@ import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Search } from 'lucide-react';
 
-import { Field } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
-import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import SelectListOrganization, {
-  ALL_ORGANIZATIONS_VALUE,
-} from '@/components/form/SelectListOrganization';
-import { ALL_ORG_MEMBER_ROLES } from '@/hooks/useCampaignCreatorOrganizations';
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select';
 import { CAMPAIGN_STATUS } from '@/constants/campaignLifecycle';
 import { useDebounce } from '@/hooks/useDebounce';
 import { useCampaignMeContext } from '../_context/CampaignMeContext';
@@ -53,31 +54,27 @@ export function FormFilter() {
     setFilters({ status: value === 'all' ? undefined : Number(value) });
   };
 
-  // Keeps "-1" in the URL for an explicit "All" so the active-org default does not re-apply.
-  const handleOrganizationChange = (value: string) => {
-    setFilters({ organizationId: value });
-  };
-
   return (
     <div className="space-y-4 rounded-[10px] border border-zinc-200 bg-card p-4">
       <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
-        <Tabs
+        <Select
           value={filters.status != null ? String(filters.status) : 'all'}
           onValueChange={handleStatusChange}
-          className="w-full lg:w-auto"
         >
-          <TabsList className="bg-[#887A47]/10 border-none h-12 rounded-[5px] w-full lg:w-auto overflow-x-auto overflow-y-hidden no-scrollbar gap-3">
+          <SelectTrigger
+            aria-label={t('Status')}
+            className="!h-10 w-full border-[rgba(136,122,71,0.5)] py-0 !font-display-1 lg:w-[220px]"
+          >
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
             {CAMPAIGN_STATUS_OPTIONS.map((item) => (
-              <TabsTrigger
-                key={item.value}
-                value={item.value}
-                className="rounded-[5px] px-4 py-2 h-full data-active:bg-background data-active:shadow-sm transition-all !font-display-1"
-              >
+              <SelectItem key={item.value} value={item.value}>
                 {t(item.labelKey)}
-              </TabsTrigger>
+              </SelectItem>
             ))}
-          </TabsList>
-        </Tabs>
+          </SelectContent>
+        </Select>
 
         <div className="relative w-full lg:w-[300px] group">
           <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground transition-colors group-focus-within:text-primary" />
@@ -88,15 +85,6 @@ export function FormFilter() {
             className="pl-10 h-10 border-1 border-[rgba(136,122,71,0.5)] focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-[rgba(136,122,71,0.5)]/50 text-base !font-display-1"
           />
         </div>
-        <Field className="w-full lg:w-[300px]">
-          <SelectListOrganization
-            value={filters.organizationId || ALL_ORGANIZATIONS_VALUE}
-            onChange={handleOrganizationChange}
-            className="!h-10 w-full border-1 border-[rgba(136,122,71,0.5)] focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-[rgba(136,122,71,0.5)]/50  !font-display-1"
-            allOptions
-            roles={ALL_ORG_MEMBER_ROLES}
-          />
-        </Field>
       </div>
     </div>
   );

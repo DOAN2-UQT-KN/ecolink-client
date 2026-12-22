@@ -45,7 +45,7 @@ export const GiftList = memo(function GiftList() {
 
   if (isLoading) {
     return (
-      <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+      <div className="grid grid-cols-1 gap-5 sm:grid-cols-3 min-[1280px]:grid-cols-4">
         {Array.from({ length: 8 }).map((_, index) => (
           <div
             key={index}
@@ -80,7 +80,7 @@ export const GiftList = memo(function GiftList() {
 
   return (
     <div className="space-y-8">
-      <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+      <div className="grid grid-cols-1 gap-5 sm:grid-cols-3 min-[1280px]:grid-cols-4">
         {gifts.map((gift) => (
           <GiftCard
             key={gift.id}

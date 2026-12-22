@@ -10,7 +10,7 @@ import showMessage, { MessageLevel, MessageType } from "@/utils/showMessage";
 
 /**
  * New campaign for the organization in `?organizationId=` (opened from the organization's
- * Campaigns tab). Without one the viewer may create for, go back to My organizations.
+ * Campaigns tab). Without one the viewer may create for, go back to Joined organizations.
  */
 export default function CreateCampaignPage() {
   const { t } = useTranslation();

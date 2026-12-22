@@ -44,6 +44,7 @@ export interface DataTableProps<T> {
   className?: string;
   rowKey?: keyof T | ((record: T) => string | number);
   emptyText?: string;
+  emptyAction?: React.ReactNode;
   onRowClick?: (record: T) => void;
 }
 
@@ -57,6 +58,7 @@ export function DataTable<T>({
   className,
   rowKey,
   emptyText,
+  emptyAction,
   onRowClick,
 }: DataTableProps<T>) {
   const { t } = useTranslation();
@@ -152,6 +154,7 @@ export function DataTable<T>({
                             {emptyText}
                           </EmptyDescription>
                         )}
+                        {emptyAction}
                       </EmptyHeader>
                     </Empty>
                   </TableCell>

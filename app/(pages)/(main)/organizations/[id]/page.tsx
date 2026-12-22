@@ -1,12 +1,8 @@
-import { useEffect, useMemo, useRef } from "react";
+import { useEffect, useRef } from "react";
 import { useParams, useRouter, useSearchParams } from "@/libs/router";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
 
-import {
-  Breadcrumbs,
-  BreadcrumbItemProps,
-} from "@/components/client/shared/Breadcrumbs";
 import { Skeleton } from "@/components/ui/skeleton";
 
 import { OrganizationDetailTabs } from "./_components/OrganizationDetailTabs";
@@ -37,25 +33,6 @@ function OrganizationDetailBody() {
     toast.success(t("Organization contact email verified"));
     router.replace(`/organizations/${organizationSlug}`, { scroll: false });
   }, [searchParams, t, router, organizationSlug]);
-
-  const breadcrumbs: BreadcrumbItemProps[] = useMemo(
-    () => [
-      { label: t("Home"), path: "/", type: "link" },
-      {
-        label: t("Organizations"),
-        path: "/organizations",
-        type: "link",
-      },
-      {
-        label: organization?.name?.trim()
-          ? organization.name
-          : t("Organization"),
-        path: `/organizations/${organizationSlug}`,
-        type: "page",
-      },
-    ],
-    [t, organization, organizationSlug],
-  );
 
   if (isLoading) {
     return (
@@ -91,8 +68,7 @@ function OrganizationDetailBody() {
 
   return (
     <div className="max-w-7xl mx-auto w-full px-4 lg:px-8 pb-10 animate-in fade-in duration-500">
-      <Breadcrumbs breadcrumbs={breadcrumbs} />
-      <div className="pt-5">
+      <div>
         <HeroSection />
         <div className="mt-6 flex flex-col lg:flex-row gap-6 items-start">
           <div className="w-full lg:w-[70%] lg:min-w-0">
