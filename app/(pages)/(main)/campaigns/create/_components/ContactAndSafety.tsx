@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next';
 
 import NeedsReviewTag from './NeedsReviewTag';
 
+import { PhoneInput } from '@/components/form/PhoneInput';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { Checkbox } from '@/components/ui/checkbox';
@@ -50,15 +51,12 @@ const ContactAndSafety = memo(function ContactAndSafety() {
             {t('Contact phone')} <span className="text-destructive">*</span>
             <InfoTooltip content={t('Only shown to accepted volunteers')} />
           </FieldLabel>
-          <Input
+          <PhoneInput
             {...register('contact_phone', {
               required: t('Enter a valid phone number'),
               validate: (v) =>
                 VN_PHONE_RE.test(v.replace(/[\s.-]/g, '')) || t('Enter a valid phone number'),
             })}
-            maxLength={20}
-            inputMode="tel"
-            placeholder="0901 234 567"
             className={inputClassName}
           />
           <FieldError errors={[errors.contact_phone]} />

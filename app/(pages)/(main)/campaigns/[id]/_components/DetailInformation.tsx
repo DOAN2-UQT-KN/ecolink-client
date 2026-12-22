@@ -43,9 +43,9 @@ export function DetailInformation() {
   return (
     <div className="flex flex-col gap-4 sm:gap-5">
       <CollapsibleCard title={t('Overview')}>
-        <div className="flex flex-row gap-10">
+        <div className="flex flex-col-reverse gap-4 md:flex-row md:gap-10">
           <div className="flex min-w-0 flex-1 flex-col">
-            <div className="flex flex-row items-center justify-between w-full">
+            <div className="flex flex-row flex-wrap items-center justify-between gap-2 w-full">
               <Pill tone="green">
                 {campaign.green_points ?? '—'} {t('Reward (GP & SP)')}
               </Pill>
@@ -99,13 +99,13 @@ export function DetailInformation() {
 
           </div>
 
-          <div className="w-[300px] h-[100px] flex items-center justify-center">
+          <div className="h-36 w-full md:w-[300px] md:h-[100px] flex items-center justify-center">
             <Image
               src={bannerUrl ?? DEFAULT_BANNER}
               alt={displayTitle}
               width={50}
               height={50}
-              className="w-[300px] h-[100px] object-cover rounded-lg"
+              className="h-full w-full object-cover rounded-lg"
             />
           </div>
         </div>

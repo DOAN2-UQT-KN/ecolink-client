@@ -19,10 +19,10 @@ export default function OrganizationHubPage() {
           <OrgHubHeader />
           {tab === 'members' ? (
             <OrgMembersTab />
-          ) : tab === 'info' ? (
-            <OrgInfoTab />
-          ) : (
+          ) : tab === 'campaigns' ? (
             <CampaignList enabled withFilters />
+          ) : (
+            <OrgInfoTab />
           )}
         </div>
       </OrgHubGuard>

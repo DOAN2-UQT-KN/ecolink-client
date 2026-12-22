@@ -10,6 +10,7 @@ import { CAMPAIGN_STATUS } from '@/constants/campaignLifecycle';
 import { SOS_OPEN_STATES_PARAM, isSosOpen } from '@/constants/sos';
 import useAuthStore from '@/stores/useAuthStore';
 import type { SosCampaignOption } from '@/components/sos/SosDialog';
+import FilterPanel from './FilterPanel';
 import { MapLoadingFallback } from './MapLoadingFallback';
 
 const MapView = dynamic(() => import('./MapView'), {
@@ -18,7 +19,6 @@ const MapView = dynamic(() => import('./MapView'), {
     <MapLoadingFallback compact labelKey="Initialising map…" />
   ),
 });
-const FilterPanel = dynamic(() => import('./FilterPanel'), { ssr: false });
 const SosDialog = dynamic(() => import('@/components/sos/SosDialog'), { ssr: false });
 
 // ─── shared types ──────────────────────────────────────────────────────────────
@@ -196,9 +196,7 @@ export default function MapPage() {
   }, [campaigns, incidents, sosList, showCampaigns, showIncidents, showSOS]);
 
   return (
-    <div className=" h-screen relative overflow-hidden">
-      <MapView markers={markers} loading={loading} />
-
+    <div className="mx-auto grid w-full max-w-7xl gap-4 lg:grid-cols-[minmax(0,1fr)_340px] lg:grid-rows-[auto_1fr]">
       <FilterPanel
         loading={loading}
         lastUpdated={lastUpdated}
@@ -215,8 +213,12 @@ export default function MapPage() {
         onToggleSOS={() => setShowSOS((v) => !v)}
       />
 
-      {/* Floating SOS Button: eligibility is checked in the dialog once a campaign is chosen. */}
-      {isAuthenticated && <SOSButton onClick={() => setSosFormOpen(true)} />}
+      {/* isolate: marker and overlay z-indexes (up to 3000) must stay under the header and dialogs. */}
+      <div className="relative isolate h-[65dvh] min-h-[420px] overflow-hidden rounded-xl border border-[rgba(136,122,71,0.4)] shadow-sm lg:col-start-1 lg:row-span-2 lg:row-start-1 lg:h-[calc(100dvh-6.5rem)]">
+        <MapView markers={markers} loading={loading} />
+        {/* Floating SOS Button: eligibility is checked in the dialog once a campaign is chosen. */}
+        {isAuthenticated && <SOSButton onClick={() => setSosFormOpen(true)} />}
+      </div>
 
       <SosDialog
         open={sosFormOpen}
@@ -245,7 +247,7 @@ function SOSButton({ onClick }: { onClick: () => void }) {
       onMouseDown={() => setIsActive(true)}
       onMouseUp={() => setIsActive(false)}
       className={cn(
-        'absolute top-[200px] right-5 z-[1000] flex size-[50px] cursor-pointer select-none items-center justify-center rounded-full border-none bg-red-500 text-[17px] font-bold text-white outline-none transition-all duration-200 ease-out shadow-[0_6px_16px_rgba(0,0,0,0.25)]',
+        'absolute top-5 right-5 z-[3001] flex size-[50px] cursor-pointer select-none items-center justify-center rounded-full border-none bg-red-500 text-[17px] font-bold text-white outline-none transition-all duration-200 ease-out shadow-[0_6px_16px_rgba(0,0,0,0.25)]',
         isActive && 'scale-90 bg-red-700',
         !isActive && isHover && 'scale-110 bg-red-600',
         !isActive && !isHover && 'scale-100',

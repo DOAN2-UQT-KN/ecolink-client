@@ -9,15 +9,9 @@ interface LanguageSwitcherProps {
   showName?: boolean;
 }
 
-const LanguageSwitcher = ({ showName = false }: LanguageSwitcherProps) => {
+export function useSwitchLanguage() {
   const { t, i18n } = useTranslation();
   const queryClient = useQueryClient();
-  const [mounted, setMounted] = useState(false);
-
-  useEffect(() => {
-    setMounted(true);
-  }, []);
-
   const currentLang = i18n.language.split("-")[0];
   const nextLang = currentLang === "vi" ? "en" : "vi";
 
@@ -28,13 +22,25 @@ const LanguageSwitcher = ({ showName = false }: LanguageSwitcherProps) => {
     });
   };
 
+  return { nextLang, label: t(nextLang === "en" ? "Switch to EN" : "Switch to VN"), handleChange };
+}
+
+const LanguageSwitcher = ({ showName = false }: LanguageSwitcherProps) => {
+  const { t } = useTranslation();
+  const { nextLang, label, handleChange } = useSwitchLanguage();
+  const [mounted, setMounted] = useState(false);
+
+  useEffect(() => {
+    setMounted(true);
+  }, []);
+
   if (!mounted) {
     return (
       <button
         className={`flex items-center justify-center hover:cursor-pointer transition-all duration-200 ${
           showName
             ? "gap-2 px-3 py-1.5 rounded-full hover:bg-zinc-100"
-            : "w-8 h-8 rounded-full overflow-hidden"
+            : "w-8 h-8 shrink-0 rounded-full overflow-hidden"
         }`}
         aria-label={t("Switch language")}
       >
@@ -53,9 +59,9 @@ const LanguageSwitcher = ({ showName = false }: LanguageSwitcherProps) => {
       className={`flex items-center justify-center hover:cursor-pointer transition-all duration-200 ${
         showName
           ? "gap-2 px-3 py-1.5 rounded-full hover:bg-zinc-100"
-          : "w-8 h-8 rounded-full overflow-hidden"
+          : "w-8 h-8 shrink-0 rounded-full overflow-hidden"
       }`}
-      title={t(nextLang === "en" ? "Switch to EN" : "Switch to VN")}
+      title={label}
     >
       <div
         className={`${
@@ -64,7 +70,7 @@ const LanguageSwitcher = ({ showName = false }: LanguageSwitcherProps) => {
       >
         <Image
           src={nextLang === "en" ? "/england.webp" : "/vietnam.webp"}
-          alt={t(nextLang === "en" ? "Switch to EN" : "Switch to VN")}
+          alt={label}
           width={32}
           height={32}
           className="w-full h-full object-cover"

@@ -45,7 +45,7 @@ export const CampaignTabs = memo(function CampaignTabs() {
   // cast: Radix passes the string `value` of one of the triggers below.
   return (
     <Tabs value={activeTab} onValueChange={(v) => setTab(v as CampaignTabValue)}>
-      <TabsList className="w-full sm:w-auto border border-[rgba(136,122,71,0.5)] rounded-[8px] bg-background-primary/10 mb-4">
+      <TabsList className="w-full justify-start overflow-x-auto overflow-y-hidden scrollbar-hide sm:w-auto border border-[rgba(136,122,71,0.5)] rounded-[8px] bg-background-primary/10 mb-4">
         {tabItems.map((item) => (
           <TabsTrigger
             key={item.value}

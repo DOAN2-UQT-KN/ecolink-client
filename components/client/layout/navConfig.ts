@@ -57,7 +57,7 @@ function matches(pathname: string, base: string) {
 
 const ORG_HUB_RE = /^\/organizations\/([^/]+)\/manage(\/|$)/;
 
-export const ORG_HUB_TABS = ['campaigns', 'members', 'info'] as const;
+export const ORG_HUB_TABS = ['info', 'campaigns', 'members'] as const;
 
 export function orgHubItems(slug: string): NavItem[] {
   const item = (tab: (typeof ORG_HUB_TABS)[number], label: string, icon: IconType): NavItem => {
@@ -65,10 +65,17 @@ export function orgHubItems(slug: string): NavItem[] {
     return { href, label, icon, match: [href] };
   };
   return [
+    item('info', 'Manage information', TbInfoCircle),
     item('campaigns', 'Organized campaigns', TbSpeakerphone),
     item('members', 'Members', TbUsers),
-    item('info', 'Manage information', TbInfoCircle),
   ];
+}
+
+/** The "+" button: an organization runs campaigns, a person reports trash. */
+export function primaryAction(org: { id: string } | null) {
+  return org
+    ? { href: `/campaigns/create?organizationId=${encodeURIComponent(org.id)}`, label: 'Create a campaign' }
+    : { href: '/incidents/create', label: 'Report a trash point' };
 }
 
 export function getOrgSlugFromPath(pathname: string): string | undefined {

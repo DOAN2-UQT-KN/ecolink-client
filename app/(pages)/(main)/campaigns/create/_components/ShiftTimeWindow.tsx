@@ -19,12 +19,15 @@ export default function ShiftTimeWindow({
   day,
   label,
   disabled = false,
+  inputWidth = 'w-[110px]',
 }: {
   d: number;
   p: number;
   day?: CampaignDayFormValues;
   label: string;
   disabled?: boolean;
+  /** Width class of both inputs. */
+  inputWidth?: string;
 }) {
   const { t } = useTranslation();
   const { form } = useCampaign();
@@ -51,7 +54,7 @@ export default function ShiftTimeWindow({
               void trigger(`schedule.${d}.${p}.start_time`);
             }}
             onBlur={field.onBlur}
-            className={cn(inputClassName, 'w-[110px] tabular-nums', disabled && 'opacity-50')}
+            className={cn(inputClassName, inputWidth, 'tabular-nums', disabled && 'opacity-50')}
           />
         )}
       />

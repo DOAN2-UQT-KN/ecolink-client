@@ -35,7 +35,7 @@ export default function OrgHubGuard({ children }: { children: ReactNode }) {
     const elsewhere = active && active.id !== orgId ? active : null;
     if (active && !elsewhere) setActiveId(null);
     showMessage({ type: MessageType.Toast, level: MessageLevel.Warning, title: t('You do not manage this organization') });
-    router.replace(elsewhere ? `/organizations/${elsewhere.slug}/manage/campaigns` : '/profile/account');
+    router.replace(elsewhere ? `/organizations/${elsewhere.slug}/manage` : '/profile/account');
   }, [denied, active, orgId, setActiveId, router, t]);
 
   if (isOwner) return <>{children}</>;

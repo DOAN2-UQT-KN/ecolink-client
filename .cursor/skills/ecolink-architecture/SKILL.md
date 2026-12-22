@@ -48,7 +48,7 @@ app/
     (main)/          # người dùng cuối: campaigns, incidents, organizations, gifts, profile, homepage
     (auth)/          # sign-in, sign-up, reset password, Google OAuth callback
     (admin)/         # console quản trị /admin/*
-    (maps)/          # trang bản đồ toàn màn hình
+    (maps)/          # bản đồ SOS /maps (nằm trong MainLayout)
   _styles/           # typography.css, button.css
   globals.css        # entry Tailwind v4 + design token dạng CSS custom property
 apis/                # 1 thư mục / domain, mỗi file = 1 endpoint, types ở models/
@@ -99,7 +99,7 @@ Hai shim còn lại:
 { path: "campaigns/me", element: lazyPage(() => import("@/app/(pages)/(main)/campaigns/me/page"), "campaigns-me") },
 ```
 
-Cây route nằm dưới `RootLayout` và rẽ thành 5 nhánh layout:
+Cây route nằm dưới `RootLayout` và rẽ thành các nhánh layout:
 
 | Layout | File | Dùng cho |
 |---|---|---|
@@ -108,7 +108,6 @@ Cây route nằm dưới `RootLayout` và rẽ thành 5 nhánh layout:
 | `ProfileLayout` | `src/layouts/ProfileLayout.tsx` | nested trong `/profile` |
 | `AuthLayout` | `src/layouts/AuthLayout.tsx` | trang đăng nhập / đăng ký |
 | `AdminLayout` | `src/layouts/AdminLayout.tsx` → `components/admin/layout/AdminShell.tsx` | console `/admin/*` |
-| `MapsLayout` | `src/layouts/MapsLayout.tsx` | `/maps` toàn màn hình |
 
 ## Ranh giới admin / client
 

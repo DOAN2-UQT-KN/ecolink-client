@@ -96,10 +96,8 @@ export function getNotificationHref(
     case 'CAMPAIGN_SHIFT_REMINDER':
     case 'CAMPAIGN_RESULT_VERIFIED':
     case 'CAMPAIGN_RESULT_REJECTED':
+    case 'CAMPAIGN_RECONTAMINATION_RISK': // no longer sent, but old ones still open the campaign
       return campaignId ? `/campaigns/${campaignId}` : null;
-    // UC03: an area the user cleaned may be getting dirty again → "Tình trạng khu vực sau chiến dịch".
-    case 'CAMPAIGN_RECONTAMINATION_RISK':
-      return campaignId ? `/campaigns/${campaignId}#area-status` : null;
     // Result verification: residents nearby vote, the reporters confirm their meeting point.
     case 'CAMPAIGN_COMPLETION_VERIFY_INVITE':
       return campaignId ? `/campaigns/${campaignId}/verify` : null;

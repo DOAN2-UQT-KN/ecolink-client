@@ -3,6 +3,7 @@ import { IResource } from "@/apis/saved-resource/models/getResource";
 import { ICampaign } from "@/apis/campaign/models/campaign";
 import { ICreateCampaignRequest } from "@/apis/campaign/models/createCampaign";
 import { truncateDetailAddress } from "@/constants/address";
+import { displayPhone } from "@/utils/phone";
 import {
   DEFAULT_MEETING_POINT_RADIUS_KM,
   TITLE_MAX_LENGTH,
@@ -133,7 +134,7 @@ export const campaignToFormValues = (campaign: ICampaign): CampaignFormValues =>
           }))
         : [emptyDay()],
     contact_name: campaign.contact_name ?? "",
-    contact_phone: campaign.contact_phone ?? "",
+    contact_phone: displayPhone(campaign.contact_phone ?? ""),
     safety_notes: campaign.safety_notes ?? "",
     min_age: requirements?.min_age ?? null,
     skills: (requirements?.skills ?? []).join(", "),

@@ -1,5 +1,6 @@
 import { memo, type ReactNode } from 'react';
 import { RefreshCw } from 'lucide-react';
+import { sectionCardClass } from '@/components/client/shared/CollapsibleCard';
 import { cn } from '@/libs/utils';
 import { useTranslation } from 'react-i18next';
 import { Pill } from '@/components/ui/Pill';
@@ -78,58 +79,55 @@ const FilterPanel = memo(function FilterPanel({
   ];
 
   return (
-    <div className="absolute top-4 right-4 z-[1000] w-64 flex flex-col rounded-2xl overflow-hidden shadow-2xl border border-white/30 bg-white/95 backdrop-blur-md">
-      {/* ── header ── */}
-      <div className="px-5 py-4 text-black flex-shrink-0">
-        <div className="flex items-center gap-2 mb-2">
-          <span className="font-bold text-base  text-black">{t('Incident & Campaign Map')}</span>
-          {loading && <RefreshCw className="h-3.5 w-3.5 animate-spin ml-auto opacity-80" />}
-        </div>
+    <section className={cn(sectionCardClass, 'lg:col-start-2')}>
+      <div className="flex items-center gap-2 mb-2">
+        <h2 className="font-display-4 font-semibold">{t('Incident & Campaign Map')}</h2>
+        {loading && <RefreshCw className="h-3.5 w-3.5 animate-spin ml-auto opacity-80" />}
+      </div>
 
-        {/* live stats — click each row to show/hide that layer */}
-        <div className="flex flex-col gap-1 text-[11px]">
-          {layerRows.map(
-            ({
-              id,
-              label,
-              count,
-              active,
-              onToggle,
-              variant,
-              countClassName,
-              trailing: _trailing,
-            }) => (
-              <button
-                key={id}
-                type="button"
-                onClick={onToggle}
-                className={cn(
-                  'flex cursor-pointer items-center gap-2 rounded-md border-none bg-transparent py-[3px] px-1 text-left transition-opacity duration-200',
-                  active ? 'opacity-100' : 'opacity-[0.45]',
-                )}
-              >
-                <div className="flex items-start gap-2">
-                  <ToggleSwitch active={active} variant={variant} />
-                  <span className="font-medium text-gray-700 w-[80px]">{label}:</span>
-                  <span className={cn('font-semibold', countClassName)}>{count}</span>
-                </div>
-                {/* {trailing} */}
-              </button>
-            ),
-          )}
-        </div>
-
-        {formattedTime && (
-          <p className="mt-1.5 flex items-center gap-1 text-[10px] text-gray-500">
-            {/* <Activity className="size-3 shrink-0 text-red-500" aria-hidden /> */}
-            {t('Map updated at {{time}}', { time: formattedTime })}
-            <Pill tone="red" className="animate-pulse">
-              {t('LIVE')}
-            </Pill>
-          </p>
+      {/* live stats — click each row to show/hide that layer */}
+      <div className="flex flex-col gap-1 text-sm">
+        {layerRows.map(
+          ({
+            id,
+            label,
+            count,
+            active,
+            onToggle,
+            variant,
+            countClassName,
+            trailing: _trailing,
+          }) => (
+            <button
+              key={id}
+              type="button"
+              onClick={onToggle}
+              className={cn(
+                'flex cursor-pointer items-center gap-2 rounded-md border-none bg-transparent py-[3px] px-1 text-left transition-opacity duration-200',
+                active ? 'opacity-100' : 'opacity-[0.45]',
+              )}
+            >
+              <div className="flex items-start gap-2">
+                <ToggleSwitch active={active} variant={variant} />
+                <span className="font-medium text-gray-700 w-[100px]">{label}:</span>
+                <span className={cn('font-semibold', countClassName)}>{count}</span>
+              </div>
+              {/* {trailing} */}
+            </button>
+          ),
         )}
       </div>
-    </div>
+
+      {formattedTime && (
+        <p className="mt-1.5 flex items-center gap-1 text-xs text-gray-500">
+          {/* <Activity className="size-3 shrink-0 text-red-500" aria-hidden /> */}
+          {t('Map updated at {{time}}', { time: formattedTime })}
+          <Pill tone="red" className="animate-pulse">
+            {t('LIVE')}
+          </Pill>
+        </p>
+      )}
+    </section>
   );
 });
 

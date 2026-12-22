@@ -9,22 +9,28 @@ import MapGL, {
   type MapRef,
   type StyleSpecification,
 } from "react-map-gl/maplibre";
-import type { FeatureCollection, Polygon } from "geojson";
+import type { FeatureCollection, Point, Polygon } from "geojson";
+import type { GeoJSONSource } from "maplibre-gl";
+import { TbCurrentLocation } from "react-icons/tb";
 import "maplibre-gl/dist/maplibre-gl.css";
 
 import { useGetNearRiskCells } from "@/apis/risk-site/getNearRiskCells";
 import { useGetRiskCells } from "@/apis/risk-site/getRiskCells";
 import type { IRiskCell } from "@/apis/risk-site/models/riskSite";
 import { Button } from "@/components/client/shared/Button";
+import { sectionCardClass } from "@/components/client/shared/CollapsibleCard";
+import { InfoTooltip } from "@/components/ui/InfoTooltip";
 import { haversineMeters, hasGeolocation } from "@/libs/geo";
 import type { LatLng } from "@/libs/geocoding";
 import { GOONG_STYLE_URL } from "@/libs/goong";
-import { RiskPromptCard, isRiskPromptSnoozed } from "@/modules/RiskPromptCard";
+import { cn } from "@/libs/utils";
+import { RiskPromptCard } from "@/modules/RiskPromptCard";
 import useAuthStore from "@/stores/useAuthStore";
 
 /** Without a Goong key (local dev) fall back to plain OpenStreetMap tiles. */
 const OSM_STYLE: StyleSpecification = {
   version: 8,
+  glyphs: "https://demotiles.maplibre.org/font/{fontstack}/{range}.pbf",
   sources: {
     osm: {
       type: "raster",
@@ -38,7 +44,26 @@ const OSM_STYLE: StyleSpecification = {
 
 const HCM_CENTER: LatLng = { lat: 10.7769, lng: 106.7009 };
 const M_PER_DEG_LAT = 111_320;
+
+// Font names must exist in the style's glyph server.
+const TEXT_FONT = GOONG_STYLE_URL ? ["Roboto Regular"] : ["Open Sans Regular"];
+
+/** Below this zoom nearby cells merge into numbered bubbles; from it they are true squares. */
+const SQUARE_MIN_ZOOM = 13;
+
+const SOURCE_POINTS = "risk-cell-points";
+const LAYER_CLUSTERS = "risk-cell-clusters";
+const LAYER_POINTS = "risk-cell-point";
 const LAYER_CELLS = "risk-cell-fill";
+
+// Map paint cannot read CSS variables: these repeat the app's warning tone, --foreground-tertiary,
+// --button-accent and --background-primary.
+const COLOR_HIGH = "#c2410c";
+const COLOR_ANSWERED = "#7e7e7e";
+const COLOR_SELECTED = "#665814";
+const COLOR_PAGE = "#f5f4eb";
+// Answered by me: grey, so the map shows what is left to check.
+const CELL_COLOR = ["case", ["==", ["get", "answered"], 1], COLOR_ANSWERED, COLOR_HIGH] as never;
 
 function squareOf(c: IRiskCell, sizeM: number): [number, number][] {
   const dLat = sizeM / 2 / M_PER_DEG_LAT;
@@ -77,9 +102,7 @@ export default function RiskMapPage() {
   const { data: nearData, isFetching: nearLoading } = useGetNearRiskCells(
     position && isAuthenticated ? { lat: position.lat, lng: position.lng } : null,
   );
-  const prompts = (nearData?.data?.items ?? []).filter(
-    (p) => !hidden.has(p.cell_key) && !isRiskPromptSnoozed(p.cell_key),
-  );
+  const prompts = (nearData?.data?.items ?? []).filter((p) => !hidden.has(p.cell_key));
 
   const selected = cells.find((c) => c.cell_key === selectedKey) ?? null;
 
@@ -93,6 +116,18 @@ export default function RiskMapPage() {
       })),
     }),
     [cells, sizeM],
+  );
+
+  const points = useMemo<FeatureCollection<Point, { key: string; answered: number }>>(
+    () => ({
+      type: "FeatureCollection",
+      features: cells.map((c) => ({
+        type: "Feature",
+        properties: { key: c.cell_key, answered: c.my_verdict ? 1 : 0 },
+        geometry: { type: "Point", coordinates: [c.longitude, c.latitude] },
+      })),
+    }),
+    [cells],
   );
 
   const hide = (cellKey: string) => {
@@ -122,39 +157,175 @@ export default function RiskMapPage() {
     );
   };
 
+  const handleLoad = () => {
+    const map = mapRef.current?.getMap();
+    if (!map) return;
+    // dragRotate={false} covers the mouse only: a tilted grid is hard to read and there is no compass.
+    map.touchZoomRotate.disableRotation();
+    map.keyboard.disableRotation();
+    // Hide the base map's shops and offices so the cells stand out; streets, wards and stations stay.
+    for (const layer of map.getStyle().layers ?? []) {
+      if (layer.id.startsWith("poi-scalerank")) map.setLayoutProperty(layer.id, "visibility", "none");
+    }
+    // A veil in the page colour, under the labels, mutes the base map's bright greens and blues.
+    const firstLabel = map.getStyle().layers?.find((l) => l.type === "symbol" && !l.id.startsWith("risk-cell"));
+    if (firstLabel) {
+      map.addLayer(
+        { id: "page-veil", type: "background", paint: { "background-color": COLOR_PAGE, "background-opacity": 0.5 } },
+        firstLabel.id,
+      );
+    }
+  };
+
   const handleClick = (e: MapLayerMouseEvent) => {
-    const key = e.features?.[0]?.properties?.key;
+    const feature = e.features?.[0];
+    // Bubble: zoom in far enough to break it apart.
+    if (feature?.layer.id === LAYER_CLUSTERS) {
+      const source = mapRef.current?.getSource(SOURCE_POINTS) as GeoJSONSource | undefined;
+      const [lng, lat] = (feature.geometry as Point).coordinates;
+      void source?.getClusterExpansionZoom(feature.properties?.cluster_id as number).then((zoom) => {
+        mapRef.current?.easeTo({ center: [lng, lat], zoom: zoom + 0.5 });
+      });
+      return;
+    }
+    const key = feature?.properties?.key;
     setSelectedKey(typeof key === "string" ? key : null);
   };
 
   return (
-    <div className="mx-auto grid w-full max-w-7xl gap-4 px-4 pb-6 pt-28 lg:grid-cols-[1fr_360px]">
-      <div className="relative h-[78vh] min-h-[480px] overflow-hidden rounded-[10px] border border-border">
+    <div className="mx-auto grid w-full max-w-7xl gap-4 lg:grid-cols-[minmax(0,1fr)_340px] lg:grid-rows-[auto_1fr]">
+      <section className={cn(sectionCardClass, "flex flex-col gap-4 lg:col-start-2")}>
+        <h2 className="sr-only">{t("Trash risk map")}</h2>
+        <div className="flex items-center gap-3">
+          {isAuthenticated ? (
+            <Button
+              variant="brown"
+              size="large"
+              className="min-w-0 flex-1"
+              iconLeft={<TbCurrentLocation className="size-4" aria-hidden />}
+              onClick={locate}
+              isLoading={locating}
+            >
+              {t("Find areas near me")}
+            </Button>
+          ) : (
+            <p className="flex-1 text-sm">{t("Sign in to send your answer")}</p>
+          )}
+          <InfoTooltip
+            iconClassName="size-5"
+            content={t("These are the areas where trash is most likely to pile up. Help by checking the ones near you.")}
+          />
+        </div>
+        {locateError ? (
+          <p role="alert" className="text-sm text-red-600">
+            {locateError}
+          </p>
+        ) : null}
+        <ul className="flex flex-col gap-2.5 border-t border-[rgba(136,122,71,0.2)] pt-4 text-sm text-foreground-secondary">
+          <li className="flex items-center gap-3">
+            <span
+              aria-hidden
+              className="flex size-5 shrink-0 items-center justify-center rounded-full text-xs text-white"
+              style={{ backgroundColor: COLOR_HIGH }}
+            >
+              5
+            </span>
+            {t("Number of areas close together")}
+          </li>
+          <li className="flex items-center gap-3">
+            <span
+              aria-hidden
+              className="size-5 shrink-0 border"
+              style={{ borderColor: COLOR_HIGH, backgroundColor: `${COLOR_HIGH}33` }}
+            />
+            {t("High-risk area, {{size}} m wide", { size: sizeM })}
+          </li>
+          <li className="flex items-center gap-3">
+            <span
+              aria-hidden
+              className="size-5 shrink-0 border"
+              style={{ borderColor: COLOR_ANSWERED, backgroundColor: `${COLOR_ANSWERED}33` }}
+            />
+            {t("Area you already answered")}
+          </li>
+        </ul>
+      </section>
+
+      <div className="relative h-[65dvh] min-h-[420px] overflow-hidden rounded-xl border border-[rgba(136,122,71,0.4)] shadow-sm lg:col-start-1 lg:row-span-2 lg:row-start-1 lg:h-[calc(100dvh-6.5rem)]">
         <MapGL
           ref={mapRef}
           mapStyle={GOONG_STYLE_URL ?? OSM_STYLE}
           initialViewState={{ latitude: HCM_CENTER.lat, longitude: HCM_CENTER.lng, zoom: 11 }}
           style={{ width: "100%", height: "100%" }}
-          interactiveLayerIds={[LAYER_CELLS]}
+          interactiveLayerIds={[LAYER_CLUSTERS, LAYER_POINTS, LAYER_CELLS]}
+          dragRotate={false}
+          touchPitch={false}
+          onLoad={handleLoad}
           onClick={handleClick}
         >
-          <NavigationControl position="top-left" showCompass={false} />
+          <NavigationControl position="bottom-left" showCompass={false} />
+          <Source
+            id={SOURCE_POINTS}
+            type="geojson"
+            data={points}
+            cluster
+            clusterMaxZoom={SQUARE_MIN_ZOOM - 1}
+            clusterRadius={60}
+          >
+            <Layer
+              id={LAYER_CLUSTERS}
+              type="circle"
+              filter={["has", "point_count"]}
+              paint={{
+                "circle-color": COLOR_HIGH,
+                "circle-opacity": 0.9,
+                "circle-radius": ["step", ["get", "point_count"], 11, 10, 14, 30, 18],
+                "circle-stroke-width": 2,
+                "circle-stroke-color": "#ffffff",
+              }}
+            />
+            <Layer
+              id="risk-cell-cluster-count"
+              type="symbol"
+              filter={["has", "point_count"]}
+              layout={{
+                "text-field": ["get", "point_count"],
+                "text-font": TEXT_FONT,
+                "text-size": 12,
+                "text-allow-overlap": true,
+              }}
+              paint={{ "text-color": "#ffffff" }}
+            />
+            <Layer
+              id={LAYER_POINTS}
+              type="circle"
+              filter={["!", ["has", "point_count"]]}
+              maxzoom={SQUARE_MIN_ZOOM}
+              paint={{
+                "circle-color": CELL_COLOR,
+                "circle-radius": 6,
+                "circle-stroke-width": ["case", ["==", ["get", "key"], selectedKey ?? ""], 3, 1.5],
+                "circle-stroke-color": ["case", ["==", ["get", "key"], selectedKey ?? ""], COLOR_SELECTED, "#ffffff"],
+              }}
+            />
+          </Source>
           <Source id="risk-cells" type="geojson" data={squares}>
             <Layer
               id={LAYER_CELLS}
               type="fill"
+              minzoom={SQUARE_MIN_ZOOM}
               paint={{
-                // Answered by me: grey, so the map shows what is left to check.
-                "fill-color": ["case", ["==", ["get", "answered"], 1], "#9ca3af", "#dc2626"],
-                "fill-opacity": 0.45,
+                "fill-color": CELL_COLOR,
+                "fill-opacity": ["case", ["==", ["get", "key"], selectedKey ?? ""], 0.4, 0.2],
               }}
             />
             <Layer
               id="risk-cell-line"
               type="line"
+              minzoom={SQUARE_MIN_ZOOM}
               paint={{
-                "line-color": ["case", ["==", ["get", "key"], selectedKey ?? ""], "#2563eb", "#7f1d1d"],
-                "line-width": ["case", ["==", ["get", "key"], selectedKey ?? ""], 3, 0.5],
+                "line-color": ["case", ["==", ["get", "key"], selectedKey ?? ""], COLOR_SELECTED, CELL_COLOR],
+                "line-width": ["case", ["==", ["get", "key"], selectedKey ?? ""], 3, 1],
               }}
             />
           </Source>
@@ -177,7 +348,7 @@ export default function RiskMapPage() {
         ) : null}
 
         {selected && run?.version ? (
-          <div className="absolute right-3 top-3 w-80">
+          <div className="absolute inset-x-3 top-3 sm:left-auto sm:w-80">
             <RiskPromptCard
               key={selected.cell_key}
               cell={{ ...selected, version: run.version }}
@@ -195,31 +366,16 @@ export default function RiskMapPage() {
         ) : null}
       </div>
 
-      <aside className="flex flex-col gap-3">
-        <div>
-          <h1 className="text-lg font-semibold">{t("Trash risk map")}</h1>
-          <p className="text-sm text-foreground-secondary">
-            {t("Red squares are the areas where trash is most likely to pile up. Help by checking the ones near you.")}
-          </p>
+      {isAuthenticated && position ? (
+        <div className="flex flex-col gap-4 lg:col-start-2">
+          {!nearLoading && prompts.length === 0 ? (
+            <p className="text-sm text-foreground-secondary">{t("Nothing to check near you right now")}</p>
+          ) : null}
+          {prompts.map((p) => (
+            <RiskPromptCard key={p.cell_key} cell={p} distanceM={p.distance_m} observer={position} onDone={hide} />
+          ))}
         </div>
-        {!isAuthenticated ? (
-          <p className="text-sm">{t("Sign in to send your answer")}</p>
-        ) : (
-          <>
-            <Button variant="green" size="medium" onClick={locate} isLoading={locating}>
-              {t("Find areas near me")}
-            </Button>
-            {locateError ? <p className="text-sm text-red-600">{locateError}</p> : null}
-            {position && !nearLoading && prompts.length === 0 ? (
-              <p className="text-sm text-foreground-secondary">{t("Nothing to check near you right now")}</p>
-            ) : null}
-            {position &&
-              prompts.map((p) => (
-                <RiskPromptCard key={p.cell_key} cell={p} distanceM={p.distance_m} observer={position} onDone={hide} />
-              ))}
-          </>
-        )}
-      </aside>
+      ) : null}
     </div>
   );
 }

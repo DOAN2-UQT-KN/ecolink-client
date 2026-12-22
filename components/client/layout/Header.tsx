@@ -18,7 +18,7 @@ import {
   DropdownMenuLabel,
   DropdownMenuTrigger,
 } from '../shared/DropdownMenu';
-import LanguageSwitcher from '../shared/LanguageSwitcher';
+import LanguageSwitcher, { useSwitchLanguage } from '../shared/LanguageSwitcher';
 import Logo from './Logo';
 import { NotificationMenu } from './NotificationMenu';
 import { ActingAsControl } from './ActingAsControl';
@@ -38,14 +38,16 @@ export default function Header() {
   const setLogoutSuccess = useAuthStore((s) => s.setLogoutSuccess);
   const signedIn = useAuthStore((s) => s.has_hydrated && s.is_authenticated) && Boolean(user);
   const mode = getNavMode(pathname);
+  const onSosMap = pathname === '/maps';
   const navRef = useRef<HTMLElement>(null);
   const [pill, setPill] = useState<{ left: number; width: number } | null>(null);
   const guestActive = getActiveHref(GUEST_LINKS, pathname);
   const { owned, active, activeId, setActiveId, isSuccess } = useActingIdentity();
+  const { label: languageLabel, handleChange: switchLanguage } = useSwitchLanguage();
 
   const modes = [
     { mode: 'home', href: '/', label: 'Home', icon: TbHome },
-    { mode: 'profile', href: active ? `/organizations/${active.slug}/manage/campaigns` : '/profile/account', label: 'My profile', icon: TbUserCircle },
+    { mode: 'profile', href: active ? `/organizations/${active.slug}/manage` : '/profile/account', label: active ? "Organization's profile" : 'My profile', icon: TbUserCircle },
   ] as const;
 
   // Self-heal (FR-025), mounted once here: the stored org is no longer owned or no longer active.
@@ -68,7 +70,7 @@ export default function Header() {
     const ro = new ResizeObserver(measure);
     ro.observe(nav);
     return () => ro.disconnect();
-  }, [signedIn, mode]);
+  }, [signedIn, mode, onSosMap]);
 
   const logout = async () => {
     try {
@@ -82,7 +84,7 @@ export default function Header() {
   };
 
   return (
-    <header className="sticky top-0 z-50 flex h-14 items-center gap-2 border-b border-[rgba(136,122,71,0.2)] bg-[#f5f4eb]/90 px-4 backdrop-blur-md">
+    <header className="sticky top-0 z-50 flex h-14 items-center gap-2 border-b border-[rgba(136,122,71,0.2)] bg-[#f5f4eb]/90 px-3 backdrop-blur-md min-[480px]:px-4">
       <div className="flex min-w-0 flex-1 items-center gap-1">
         {!signedIn && (
           <DropdownMenu>
@@ -107,7 +109,7 @@ export default function Header() {
             </DropdownMenuContent>
           </DropdownMenu>
         )}
-        <Logo size="small" />
+        <Logo size="small" textClassName={signedIn ? 'max-[479px]:sr-only' : 'max-[359px]:sr-only'} />
       </div>
 
       {signedIn ? (
@@ -128,8 +130,8 @@ export default function Header() {
               key={m}
               href={href}
               data-mode={m}
-              aria-current={(m === 'home' ? mode === 'home' : mode !== 'home') ? 'page' : undefined}
-              className={cn(PILL_LINK, 'relative max-[819px]:px-2.5 aria-[current=page]:bg-transparent aria-[current=page]:hover:bg-transparent')}
+              aria-current={(m === 'home' ? mode === 'home' && !onSosMap : mode !== 'home') ? 'page' : undefined}
+              className={cn(PILL_LINK, 'relative max-[819px]:px-2.5 max-[479px]:px-2 aria-[current=page]:bg-transparent aria-[current=page]:hover:bg-transparent')}
             >
               <Icon className="size-4 shrink-0" aria-hidden />
               <span className="max-[819px]:sr-only">{t(label)}</span>
@@ -138,7 +140,8 @@ export default function Header() {
           <Link
             href="/maps"
             aria-label={t('SOS map')}
-            className={cn(PILL_LINK, 'relative max-[819px]:px-2.5 text-[#c2410c] hover:bg-[#ea580c]/10')}
+            aria-current={onSosMap ? 'page' : undefined}
+            className={cn(PILL_LINK, 'relative max-[819px]:px-2.5 max-[479px]:px-2 text-[#c2410c] hover:bg-[#ea580c]/10 aria-[current=page]:bg-[#c2410c]')}
           >
             <TbAlertTriangle className="size-4 shrink-0" aria-hidden />
             <span className="max-[819px]:sr-only">{t('SOS map')}</span>
@@ -154,7 +157,8 @@ export default function Header() {
         </nav>
       )}
 
-      <div className="flex min-w-0 flex-1 items-center justify-end gap-1.5">
+      {/* No min-w-0: when space runs out the logo side gives way, these buttons never slide under the switch. */}
+      <div className="flex flex-1 items-center justify-end gap-1.5">
         {!signedIn && (
         <Link
           href="/maps"
@@ -171,12 +175,16 @@ export default function Header() {
           </div>
         )}
         {signedIn && <NotificationMenu />}
-        <LanguageSwitcher />
+        {/* Phones: signed-in users switch language from the profile menu. */}
+        <div className={cn('shrink-0', signedIn && 'max-[479px]:hidden')}>
+          <LanguageSwitcher />
+        </div>
         {signedIn && user ? (
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
               <button type="button" aria-label={t('Profile')} className="shrink-0 rounded-full">
-                <Image src="/profile.png" alt="" width={35} height={30} />
+                {/* max-w-none: with the default max-width:100% this image counts as 0 px and the group overflows left. */}
+                <Image src="/profile.png" alt="" width={35} height={30} className="max-w-none" />
               </button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end" className="min-w-[240px]">
@@ -189,6 +197,9 @@ export default function Header() {
                   <Link href="/admin">{t('Admin')}</Link>
                 </DropdownMenuItem>
               )}
+              <DropdownMenuItem className="min-[480px]:hidden" onSelect={switchLanguage}>
+                {languageLabel}
+              </DropdownMenuItem>
               <DropdownMenuItem
                 variant="destructive"
                 onSelect={(e) => {

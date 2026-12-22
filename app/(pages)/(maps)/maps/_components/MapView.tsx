@@ -229,7 +229,7 @@ const MapView = memo(function MapView({ markers, loading }: MapViewProps) {
           initialViewState={{ ...DEFAULT_CENTER, zoom: DEFAULT_ZOOM }}
           style={{ width: '100%', height: '100%' }}
         >
-          <NavigationControl showCompass={false} />
+          <NavigationControl position="bottom-left" showCompass={false} />
           <MarkerList markers={markers} />
         </MapGL>
       ) : (

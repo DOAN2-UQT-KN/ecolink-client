@@ -7,6 +7,7 @@ type LogoSize = "medium" | "small";
 interface LogoProps {
   size?: LogoSize;
   href?: string;
+  textClassName?: string;
 }
 
 const sizeConfig: Record<
@@ -25,18 +26,19 @@ const sizeConfig: Record<
   },
 };
 
-const Logo = ({ size = "medium", href = "/" }: LogoProps) => {
+const Logo = ({ size = "medium", href = "/", textClassName }: LogoProps) => {
   const { t } = useTranslation();
   const { imgSize, fontSize, src } = sizeConfig[size];
 
   return (
     <Link
       href={href}
-      className="flex flex-row items-center"
+      className="flex shrink-0 flex-row items-center"
       style={{ gap: "10px" }}
     >
       <Image src={src} alt={t("EcoLink Logo")} width={imgSize} height={imgSize} />
       <span
+        className={textClassName}
         style={{
           fontFamily: "var(--font-logo)",
           fontSize,

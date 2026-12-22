@@ -12,6 +12,16 @@
 
 @custom-variant dark (&:is(.dark *));
 
+/* The signed-in shell's sidebar as an icon-only rail: always under 1180 px, and above when the user collapses it. */
+@custom-variant rail {
+  @media (width < 1180px) {
+    @slot;
+  }
+  &:where([data-rail], [data-rail] *) {
+    @slot;
+  }
+}
+
 :root {
   --foreground-primary: #000000;
   --foreground-secondary: #4b4b4b;

@@ -73,7 +73,7 @@ This repository contains **only the frontend**. It communicates with a separate 
 
 ### 🗺️ Maps
 
-- Full-screen map experience at `/maps` (Goong maps)
+- SOS map at `/maps` (Goong maps)
 
 ### 🛡️ Admin console
 

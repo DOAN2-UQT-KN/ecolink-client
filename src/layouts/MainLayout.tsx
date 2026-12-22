@@ -1,5 +1,5 @@
 import { Navigate, Outlet, useLocation } from "react-router-dom";
-import { Suspense, useEffect } from "react";
+import { Suspense, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 
 import Header from "@/components/client/layout/Header";
@@ -21,6 +21,11 @@ export default function MainLayout() {
   const signedIn = hasHydrated && isAuthenticated;
   const mode = getNavMode(pathname);
   const { t } = useTranslation();
+  const [collapsed, setCollapsed] = useState(() => localStorage.getItem("sidebar_collapsed") === "1");
+  const toggleSidebar = () => {
+    localStorage.setItem("sidebar_collapsed", collapsed ? "0" : "1");
+    setCollapsed(!collapsed);
+  };
   const { active, activeId, isSuccess, isLoading } = useActingIdentity();
   // Personal pages are blocked while acting as an owned org (plan D3). Unknown id or query error: render as Myself.
   const blockedBy = mode === "profile" && activeId && isSuccess ? active : null;
@@ -37,7 +42,7 @@ export default function MainLayout() {
   }
   // Target is an org-mode URL, which this guard never handles, so no loop.
   if (blockedBy) {
-    return <Navigate to={`/organizations/${encodeURIComponent(blockedBy.slug)}/manage/campaigns`} replace />;
+    return <Navigate to={`/organizations/${encodeURIComponent(blockedBy.slug)}/manage`} replace />;
   }
 
   return (
@@ -51,8 +56,11 @@ export default function MainLayout() {
         duration={400}
       >
         {signedIn ? (
-          <div className="block min-[820px]:grid min-[820px]:grid-cols-[64px_minmax(0,1fr)] min-[820px]:gap-4 min-[820px]:px-4 min-[1180px]:grid-cols-[232px_minmax(0,1fr)] min-[1180px]:gap-6 min-[1180px]:px-6">
-            <AppSidebar mode={mode} />
+          <div
+            data-rail={collapsed || undefined}
+            className="block min-[820px]:grid grid-cols-[232px_minmax(0,1fr)] rail:grid-cols-[64px_minmax(0,1fr)] transition-[grid-template-columns] duration-250 ease-out motion-reduce:transition-none min-[820px]:gap-4 min-[820px]:px-4 min-[1180px]:gap-6 min-[1180px]:px-6"
+          >
+            <AppSidebar mode={mode} collapsed={collapsed} onToggle={toggleSidebar} />
             <main className="px-(--page-px) py-4 [--page-px:1rem] min-[820px]:px-0 pb-[calc(8.5rem+env(safe-area-inset-bottom))] min-[820px]:pb-10 min-[1180px]:[--page-px:1.5rem]">
               {waitingForOrgs ? (
                 <div className="space-y-3 py-4">

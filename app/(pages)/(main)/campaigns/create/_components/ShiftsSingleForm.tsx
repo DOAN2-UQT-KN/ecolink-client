@@ -3,7 +3,6 @@ import { useTranslation } from 'react-i18next';
 import { Input } from '@/components/ui/input';
 import { Field, FieldError, FieldLabel } from '@/components/ui/field';
 import { InfoTooltip } from '@/components/ui/InfoTooltip';
-import { cn } from '@/libs/utils';
 
 import { useCampaign } from '../_context/CampaignContext';
 import { useShiftRules } from '../_hooks/useShiftRules';
@@ -41,8 +40,8 @@ export default function ShiftsSingleForm({
           )}
         />
       </div>
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-        <Field className="md:col-span-2">
+      <div className="grid grid-cols-1 gap-x-4 gap-y-6 md:grid-cols-2">
+        <Field>
           <FieldLabel className="text-foreground-tertiary font-display-3">
             {t('Volunteers needed')} <span className="text-destructive">*</span>
             <InfoTooltip
@@ -58,7 +57,7 @@ export default function ShiftsSingleForm({
               aria-label={t('Min')}
               placeholder={t('Min')}
               {...register('schedule.0.0.min_volunteers', rules.min(0, 0))}
-              className={cn(inputClassName, 'w-[120px]')}
+              className={inputClassName}
             />
             <span className="text-muted-foreground">–</span>
             <Input
@@ -67,10 +66,22 @@ export default function ShiftsSingleForm({
               aria-label={t('Max (optional)')}
               placeholder={t('Max (optional)')}
               {...register('schedule.0.0.max_volunteers', rules.max(0, 0))}
-              className={cn(inputClassName, 'w-[160px]')}
+              className={inputClassName}
             />
           </div>
           <FieldError errors={[errors?.min_volunteers, errors?.max_volunteers]} />
+        </Field>
+        <Field>
+          <FieldLabel className="text-foreground-tertiary font-display-3">
+            {t('Person in charge')} <span className="text-destructive">*</span>
+            <InfoTooltip
+              content={t(
+                "Only the campaign's managers and the organization's owners can lead a shift. Add managers on the campaign page.",
+              )}
+            />
+          </FieldLabel>
+          <ShiftLeaderSelect d={0} p={0} members={members} />
+          <FieldError errors={[errors?.leader_user_id]} />
         </Field>
         <Field>
           <FieldLabel className="text-foreground-tertiary font-display-3">
@@ -88,6 +99,7 @@ export default function ShiftsSingleForm({
             p={0}
             day={days[0]}
             label={`${dayLabel(days[0], 0)} · ${pointName(0)}`}
+            inputWidth="w-full"
           />
           <span className="text-xs text-foreground-tertiary">
             {dayLabel(days[0], 0)} · {dayHours(days[0])}
@@ -106,20 +118,13 @@ export default function ShiftsSingleForm({
           />
           <FieldError errors={[errors?.gather_time]} />
         </Field>
-        <Field>
-          <FieldLabel className="text-foreground-tertiary font-display-3">
-            {t('Person in charge')} <span className="text-destructive">*</span>
-            <InfoTooltip
-              content={t(
-                "Only the campaign's managers and the organization's owners can lead a shift. Add managers on the campaign page.",
-              )}
-            />
-          </FieldLabel>
-          <ShiftLeaderSelect d={0} p={0} members={members} />
-          <FieldError errors={[errors?.leader_user_id]} />
-        </Field>
       </div>
-      <FieldError errors={dayMessages[0].map((message) => ({ message }))} />
+      {/* The minimum's own error already shows under its input. */}
+      <FieldError
+        errors={dayMessages[0]
+          .filter((message) => message !== errors?.min_volunteers?.message)
+          .map((message) => ({ message }))}
+      />
     </>
   );
 }

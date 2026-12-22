@@ -3,85 +3,67 @@ import { useTranslation } from 'react-i18next';
 import { useWatch } from 'react-hook-form';
 
 import { useGetAreaSuggestions } from '@/apis/campaign/getAreaSuggestions';
-import type {
-  IAreaSuggestion,
-  RiskLevel,
-  SuggestedAction,
-} from '@/apis/campaign/models/areaSuggestion';
+import type { IAreaSuggestion } from '@/apis/campaign/models/areaSuggestion';
 import { useRequestRiskVerification } from '@/apis/risk-site/requestRiskVerification';
 import { Button } from '@/components/client/shared/Button';
-import { InfoTooltip } from '@/components/ui/InfoTooltip';
 import { Skeleton } from '@/components/ui/skeleton';
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from '@/components/ui/table';
 
 import { useCampaign } from '../_context/CampaignContext';
+import AreaSuggestionCard from './AreaSuggestionCard';
+import { PlaceBrowser } from './PlaceBrowser';
+import type { Center } from './PlaceMap';
 
 const RADIUS_OPTIONS_KM = [2, 5, 10] as const;
 /** Radius that covers a whole 250 m area around the centroid of its waste points. */
 const AREA_COVER_RADIUS_KM = 0.4;
 /** Areas without waste points shown before "Show more", so they do not bury the ones to clean. */
 const EMPTY_AREAS_SHOWN = 3;
-const DAY_MS = 24 * 60 * 60 * 1000;
 
-const RISK_LABEL: Record<RiskLevel, string> = {
-  high: 'High',
-  medium: 'Medium',
-  low: 'Low',
+/** Kept by the parent: this tab unmounts when another tab opens or the panel folds. */
+export type AreaSearch = {
+  /** Fixed once an area is picked, so the list does not reshuffle; null follows the meeting point. */
+  center: Center | null;
+  radiusKm: number;
+  /** Areas the community was asked to verify. */
+  requested: Set<string>;
 };
 
-const RISK_CLASS: Record<RiskLevel, string> = {
-  high: 'text-destructive font-semibold',
-  medium: 'text-amber-700 font-medium',
-  low: 'text-foreground-tertiary',
-};
-
-const ACTION_LABEL: Record<SuggestedAction, string> = {
-  PRIORITIZE_CAMPAIGN: 'Prioritize a campaign',
-  HANDLE_EXISTING: 'Handle existing points',
-  MONITOR_RECONTAMINATION: 'Watch for re-contamination',
-  INVITE_VERIFICATION: 'Invite the community to verify',
-  KEEP_MONITORING: 'Keep monitoring',
-};
-
-type Center = { latitude: number; longitude: number };
+export const INITIAL_AREA_SEARCH: AreaSearch = { center: null, radiusKm: 5, requested: new Set() };
 
 /**
  * "Gợi ý khu vực" (UC02) for one meeting point: areas near it ranked from free waste points and
  * the forecast. Picking an area moves the meeting point there; its waste points are then picked
- * in the list as usual. The forecast never creates a waste point.
+ * in the other tabs. The forecast never creates a waste point.
  */
-const AreaSuggestions = memo(function AreaSuggestions({ index }: { index: number }) {
-  const { t, i18n } = useTranslation();
+const AreaSuggestions = memo(function AreaSuggestions({
+  index,
+  search,
+  onSearchChange,
+}: {
+  index: number;
+  search: AreaSearch;
+  onSearchChange: (update: (prev: AreaSearch) => AreaSearch) => void;
+}) {
+  const { t } = useTranslation();
   const { form, organization, campaign } = useCampaign();
   const point = useWatch({ control: form.control, name: `meeting_points.${index}` });
   const organizationId =
     useWatch({ control: form.control, name: 'organization_id' }) || organization?.id;
-
-  const [open, setOpen] = useState(false);
-  const [center, setCenter] = useState<Center | null>(null);
-  const [radiusKm, setRadiusKm] = useState<number>(5);
   const [showAll, setShowAll] = useState(false);
-  const [requested, setRequested] = useState<Set<string>>(new Set());
 
   const pointCenter: Center | null =
     point?.latitude != null && point?.longitude != null
       ? { latitude: point.latitude, longitude: point.longitude }
       : null;
+  const center = search.center ?? pointCenter;
 
   const { data, isLoading } = useGetAreaSuggestions(
-    open && center && organizationId
+    center && organizationId
       ? {
           organizationId,
           latitude: center.latitude,
           longitude: center.longitude,
-          radiusKm,
+          radiusKm: search.radiusKm,
           ...(campaign?.id ? { campaignId: campaign.id } : {}),
         }
       : null,
@@ -95,14 +77,8 @@ const AreaSuggestions = memo(function AreaSuggestions({ index }: { index: number
 
   const { mutate: requestVerification, isPending: isRequesting } = useRequestRiskVerification();
 
-  const toggle = () => {
-    // The search stays around the point as it was when opened, so the list does not reshuffle
-    // when picking an area moves the point.
-    if (!open && !center) setCenter(pointCenter);
-    setOpen(!open);
-  };
-
   const pickArea = (area: IAreaSuggestion) => {
+    onSearchChange((prev) => ({ ...prev, center }));
     const opts = { shouldDirty: true, shouldValidate: true };
     form.setValue(`meeting_points.${index}.latitude`, area.center_lat, opts);
     form.setValue(`meeting_points.${index}.longitude`, area.center_lng, opts);
@@ -118,161 +94,89 @@ const AreaSuggestions = memo(function AreaSuggestions({ index }: { index: number
     requestVerification(
       { cell_key: area.cell_key, organization_id: organizationId },
       {
-        onSuccess: () => setRequested((prev) => new Set(prev).add(area.cell_key)),
+        onSuccess: () =>
+          onSearchChange((prev) => ({
+            ...prev,
+            requested: new Set(prev.requested).add(area.cell_key),
+          })),
       },
     );
   };
 
-  const formatDate = (iso: string | null) =>
-    iso ? new Date(iso).toLocaleDateString(i18n.language) : '—';
-  const waitedDays = (iso: string | null) =>
-    iso ? Math.max(0, Math.floor((Date.now() - new Date(iso).getTime()) / DAY_MS)) : null;
+  if (!center) {
+    return (
+      <span className="text-sm text-foreground-tertiary">
+        {t('Pick the meeting point location first to see suggested areas nearby')}
+      </span>
+    );
+  }
 
   return (
-    <div className="flex flex-col gap-3 rounded-[10px] border border-dashed border-[rgba(136,122,71,0.5)] p-4">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <div className="flex items-center gap-2">
-          <span className="font-display-4 font-semibold !text-button-accent">
-            {t('Area suggestions')}
-          </span>
-          <InfoTooltip
-            content={t(
-              'Areas ranked by free waste points, severity, waiting time and distance; the forecast only adds priority and never creates waste points.',
-            )}
-          />
-        </div>
-        <Button
-          type="button"
-          variant="outlined-brown"
-          size="small"
-          isDisabled={!pointCenter && !open}
-          onClick={toggle}
-        >
-          {open ? t('Hide') : t('Show suggestions')}
-        </Button>
+    <div className="flex flex-col gap-3">
+      <div className="flex flex-wrap items-center gap-2 text-sm">
+        <span className="text-foreground-tertiary">{t('Within')}</span>
+        {RADIUS_OPTIONS_KM.map((km) => (
+          <Button
+            key={km}
+            type="button"
+            size="small"
+            variant={km === search.radiusKm ? 'brown' : 'outlined-brown'}
+            onClick={() => onSearchChange((prev) => ({ ...prev, radiusKm: km }))}
+          >
+            {t('{{km}} km', { km })}
+          </Button>
+        ))}
+        {search.center && (
+          <Button
+            type="button"
+            size="small"
+            variant="outlined-brown"
+            onClick={() => onSearchChange((prev) => ({ ...prev, center: null }))}
+          >
+            {t('Search around this meeting point')}
+          </Button>
+        )}
       </div>
 
-      {!pointCenter && !open && (
-        <span className="text-xs text-foreground-tertiary">
-          {t('Pick the meeting point location first to see suggested areas nearby')}
-        </span>
-      )}
-
-      {open && (
-        <>
-          <div className="flex flex-wrap items-center gap-2 text-sm">
-            <span className="text-foreground-tertiary">{t('Within')}</span>
-            {RADIUS_OPTIONS_KM.map((km) => (
+      {isLoading ? (
+        <Skeleton className="h-[460px] w-full rounded-[10px]" />
+      ) : areas.length === 0 ? (
+        <span className="text-sm text-foreground-tertiary">{t('No suggested areas nearby')}</span>
+      ) : (
+        <PlaceBrowser
+          center={center}
+          places={visibleAreas.map((area) => ({
+            key: area.cell_key,
+            latitude: area.center_lat,
+            longitude: area.center_lng,
+            filled: area.free_report_count > 0,
+            picked: point?.suggested_cell_key === area.cell_key,
+          }))}
+          renderCard={(i, state) => (
+            <AreaSuggestionCard
+              key={visibleAreas[i].cell_key}
+              area={visibleAreas[i]}
+              state={state}
+              requested={search.requested.has(visibleAreas[i].cell_key)}
+              isRequesting={isRequesting}
+              onPick={pickArea}
+              onRequest={askVerification}
+            />
+          )}
+          footer={
+            areas.length > collapsedCount && (
               <Button
-                key={km}
                 type="button"
                 size="small"
-                variant={km === radiusKm ? 'brown' : 'outlined-brown'}
-                onClick={() => setRadiusKm(km)}
+                variant="outlined-brown"
+                className="mt-3"
+                onClick={() => setShowAll(!showAll)}
               >
-                {t('{{km}} km', { km })}
+                {showAll ? t('Show less') : t('Show more')}
               </Button>
-            ))}
-            <Button
-              type="button"
-              size="small"
-              variant="outlined-brown"
-              isDisabled={!pointCenter}
-              onClick={() => setCenter(pointCenter)}
-            >
-              {t('Search around current location')}
-            </Button>
-          </div>
-
-          {isLoading ? (
-            <Skeleton className="h-[160px] w-full rounded-[10px]" />
-          ) : areas.length === 0 ? (
-            <span className="text-sm text-foreground-tertiary">
-              {t('No suggested areas nearby')}
-            </span>
-          ) : (
-            <div className="max-h-[50vh] overflow-y-auto">
-              <Table>
-                <TableHeader>
-                  <TableRow>
-                    <TableHead>{t('Area')}</TableHead>
-                    <TableHead>{t('Free waste points')}</TableHead>
-                    <TableHead>{t('Severity')}</TableHead>
-                    <TableHead>{t('Waiting')}</TableHead>
-                    <TableHead>{t('Forecast risk')}</TableHead>
-                    <TableHead>{t('Last cleaned')}</TableHead>
-                    <TableHead>{t('Suggestion')}</TableHead>
-                    <TableHead />
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {visibleAreas.map((area) => {
-                    const waited = waitedDays(area.waiting_since);
-                    const picked = point?.suggested_cell_key === area.cell_key;
-                    return (
-                      <TableRow key={area.cell_key} data-state={picked ? 'selected' : undefined}>
-                        <TableCell>{t('{{km}} km away', { km: area.distance_km })}</TableCell>
-                        <TableCell>{area.free_report_count}</TableCell>
-                        <TableCell>{area.max_severity ?? '—'}</TableCell>
-                        <TableCell>
-                          {waited == null ? '—' : t('{{count}} days', { count: waited })}
-                        </TableCell>
-                        <TableCell
-                          className={area.risk_level ? RISK_CLASS[area.risk_level] : undefined}
-                        >
-                          {area.risk_level ? t(RISK_LABEL[area.risk_level]) : t('No forecast')}
-                        </TableCell>
-                        <TableCell>{formatDate(area.last_cleaned_at)}</TableCell>
-                        <TableCell className="font-medium">
-                          {t(ACTION_LABEL[area.suggested_action])}
-                        </TableCell>
-                        <TableCell className="text-right">
-                          {area.free_report_count > 0 ? (
-                            <Button
-                              type="button"
-                              size="small"
-                              variant={picked ? 'brown' : 'outlined-brown'}
-                              onClick={() => pickArea(area)}
-                            >
-                              {picked ? t('Chosen') : t('Choose area')}
-                            </Button>
-                          ) : area.suggested_action === 'INVITE_VERIFICATION' ? (
-                            requested.has(area.cell_key) ? (
-                              <span className="text-xs font-medium text-foreground-tertiary">
-                                {t('Verification requested')}
-                              </span>
-                            ) : (
-                              <Button
-                                type="button"
-                                size="small"
-                                variant="outlined-green"
-                                isDisabled={isRequesting}
-                                onClick={() => askVerification(area)}
-                              >
-                                {t('Request verification')}
-                              </Button>
-                            )
-                          ) : null}
-                        </TableCell>
-                      </TableRow>
-                    );
-                  })}
-                </TableBody>
-              </Table>
-              {areas.length > collapsedCount && (
-                <Button
-                  type="button"
-                  size="small"
-                  variant="outlined-brown"
-                  className="mt-2"
-                  onClick={() => setShowAll(!showAll)}
-                >
-                  {showAll ? t('Show less') : t('Show more')}
-                </Button>
-              )}
-            </div>
-          )}
-        </>
+            )
+          }
+        />
       )}
     </div>
   );

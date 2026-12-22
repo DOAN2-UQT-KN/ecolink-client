@@ -9,7 +9,7 @@ description: Khuôn trang phía người dùng cuối của ecolink-client — 4
 
 - `app/(pages)/(main)/` — homepage, campaigns, incidents, organizations, gifts, profile
 - `app/(pages)/(auth)/` — sign-in, sign-up, reset password, Google OAuth callback
-- `app/(pages)/(maps)/` — `/maps` toàn màn hình
+- `app/(pages)/(maps)/` — `/maps` (bản đồ SOS, nằm trong `MainLayout`)
 - `components/client/` — layout, providers, shared, ai-chat
 
 ## Layout
@@ -19,7 +19,6 @@ description: Khuôn trang phía người dùng cuối của ecolink-client — 4
 | `src/layouts/MainLayout.tsx` | `<Header />` + `<ClickSpark>` bọc `<main className="py-[92px] px-[20px] lg:px-[80px]">` + `<AiChatWidget />` (trong Suspense) + `<Footer />` |
 | `src/layouts/ProfileLayout.tsx` | sidebar `<ProfileTabs />` 200px + nội dung — nested trong `/profile` |
 | `src/layouts/AuthLayout.tsx` | bố cục chia đôi + `LanguageSwitcher` |
-| `src/layouts/MapsLayout.tsx` | toàn màn hình, không header/footer |
 
 Layout đã lo padding trang — **đừng thêm padding ngoài cùng lần nữa** trong `page.tsx`.
 

@@ -42,6 +42,7 @@ Primitive shadcn viết theo khuôn: file lowercase, `function Component({ class
 | `components/ui/InfoTooltip` | Icon (i) + tooltip giải thích, đặt cạnh nhãn field hoặc tiêu đề section (xem "Ghi chú cho field → InfoTooltip"). Trigger là `span` focus được nên đặt được trong `<label>` hay trong `<button>` khác |
 | `components/form/AutoCompleteUser` | Chọn user có sẵn hoặc nhập email mới; `isUserDisabled` quyết định ai bị chặn (mặc định chặn owner) |
 | `components/form/SelectListUser` | Chọn user có sẵn trong tổ chức (`organizationId`, `value`, `onChange`) |
+| `components/form/PhoneInput` | Ô số di động Việt Nam, tự tách `0901 234 567` khi gõ; dùng thay `Input` với `register()`, giá trị form là chuỗi đã tách |
 
 ## Tag / Pill — một style duy nhất
 
