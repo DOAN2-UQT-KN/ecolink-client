@@ -1,3 +1,4 @@
+import type { OperatingArea } from "@/apis/area/models/area";
 import type {
   ApplicationDocType,
   IApplication,
@@ -43,11 +44,7 @@ export interface ApplicationFormValues {
   orgType: OrgType | "";
   name: string;
   description: string;
-  /** Filled by the map picker via reverse geocoding, or typed through its search box. */
-  address: string;
-  /** Set together with `address` whenever a point is picked; both stay undefined otherwise. */
-  latitude?: number;
-  longitude?: number;
+  operatingAreas: OperatingArea[];
   logo: ApplicationImageSource;
   background: ApplicationImageSource;
 
@@ -77,9 +74,7 @@ export const DEFAULT_APPLICATION_FORM_VALUES: ApplicationFormValues = {
   orgType: "",
   name: "",
   description: "",
-  address: "",
-  latitude: undefined,
-  longitude: undefined,
+  operatingAreas: [],
   logo: "",
   background: "",
   contactEmail: "",
@@ -146,9 +141,7 @@ export function applicationToFormValues(
     orgType: application.org_type ?? "",
     name: profile.name ?? "",
     description: profile.description ?? "",
-    address: profile.address ?? "",
-    latitude: profile.latitude ?? undefined,
-    longitude: profile.longitude ?? undefined,
+    operatingAreas: profile.operating_areas ?? [],
     logo: profile.logo_url ?? "",
     background: profile.background_url ?? "",
     contactEmail: profile.contact_email ?? application.submitter_email,
@@ -220,9 +213,7 @@ export function toSaveApplicationRequest(params: {
       contact_email: normalizeEmail(values.contactEmail) || null,
       logo_url: logoUrl.trim(),
       background_url: backgroundUrl.trim() || null,
-      address: values.address.trim() || null,
-      latitude: values.latitude ?? null,
-      longitude: values.longitude ?? null,
+      area_ids: values.operatingAreas.map((area) => area.id),
       description: values.description.trim() || null,
     },
     channels: values.channels
@@ -243,7 +234,8 @@ export function toSaveApplicationRequest(params: {
       id_type: values.legalRepIdType,
       // Left empty, the server keeps the number saved earlier.
       ...(idNumber ? { id_number: idNumber } : {}),
-      phone: values.legalRepPhone.trim() || null,
+      // The input groups digits with spaces; the server keeps the bare number.
+      phone: values.legalRepPhone.replace(/[\s.-]/g, "") || null,
       position: values.legalRepPosition.trim() || null,
     },
     document_ids: values.documents.map((document) => document.documentId),

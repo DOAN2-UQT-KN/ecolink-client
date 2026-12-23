@@ -8,6 +8,7 @@ import {
   FieldError,
   FieldLabel,
 } from "@/components/ui/field";
+import { OperatingAreaPicker } from "@/components/form/OperatingAreaPicker";
 import { Input } from "@/components/ui/input";
 import RichTextEditor from "@/components/ui/RichTextEditor";
 import {
@@ -23,7 +24,6 @@ import {
   ORG_TYPE_OPTIONS,
 } from "../_services/application.service";
 import { useApplication } from "../_hooks/useApplication";
-import ApplicationAddress from "./ApplicationAddress";
 import ApplicationImageField from "./ApplicationImageField";
 
 const inputClassName =
@@ -102,7 +102,36 @@ export const StepProfile = memo(function StepProfile() {
         <FieldError errors={[errors.name]} />
       </Field>
 
-      <ApplicationAddress />
+      <Field>
+        <FieldLabel
+          htmlFor="operatingAreas"
+          className="text-foreground-tertiary font-display-3"
+        >
+          {t("Operating areas")} <span className="text-destructive">*</span>
+        </FieldLabel>
+        <Controller
+          name="operatingAreas"
+          control={control}
+          rules={{
+            validate: (areas) =>
+              areas.length > 0 || t("Choose at least one operating area"),
+          }}
+          render={({ field }) => (
+            <OperatingAreaPicker
+              id="operatingAreas"
+              ref={field.ref}
+              value={field.value}
+              onChange={(areas) => {
+                field.onChange(areas);
+                // The picker has no blur of its own; this makes "onTouched" re-validate.
+                field.onBlur();
+              }}
+              invalid={!!errors.operatingAreas}
+            />
+          )}
+        />
+        <FieldError errors={[errors.operatingAreas]} />
+      </Field>
 
       <Field>
         <FieldLabel className="text-foreground-tertiary font-display-3">

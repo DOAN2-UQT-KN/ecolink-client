@@ -7,6 +7,7 @@ import { Button } from "@/components/client/shared/Button";
 import { Field, FieldError, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { cn } from "@/libs/utils";
+import { hhmm } from "@/utils/campaignLabels";
 import { stepCardClassName } from "@/components/client/shared/ApplicationPageLayout";
 import { useApplication } from "../_hooks/useApplication";
 import { formatCountdown, useCountdown } from "../_hooks/useCountdown";
@@ -24,7 +25,7 @@ export const StepEmail = memo(function StepEmail() {
   const { t } = useTranslation();
   const {
     form,
-    otpExpiresAt,
+    otpRequest,
     isEmailLocked,
     changeEmail,
     requestOtp,
@@ -35,16 +36,69 @@ export const StepEmail = memo(function StepEmail() {
   const {
     register,
     control,
-    watch,
     formState: { errors },
   } = form;
 
-  const isOtpSent = Boolean(otpExpiresAt);
-  const secondsLeft = useCountdown(otpExpiresAt);
-  const email = watch("email");
+  const canEnterCode = Boolean(otpRequest?.canEnterCode);
+  const expiresAt = otpRequest?.expiresAt ?? null;
+  const nextAllowedAt = otpRequest?.nextAllowedAt ?? null;
+  const secondsLeft = useCountdown(expiresAt);
+  const isLimited = useCountdown(nextAllowedAt) > 0;
+
+  const outcomeText = () => {
+    if (!otpRequest) return "";
+    const { status, email } = otpRequest;
+    if (status === "sent") {
+      return t(
+        "We sent a 6-digit code to {{email}}. Check your spam folder too. If you asked more than once, only the newest code works.",
+        { email },
+      );
+    }
+    if (status === "unknown") {
+      return t(
+        "The email to {{email}} may have been sent. Check your spam folder too. If a code arrives, use the newest one you receive. Otherwise, request a new code.",
+        { email },
+      );
+    }
+    if (status === "limited" && nextAllowedAt) {
+      // Rounded up, so the button already works at the minute shown.
+      const minute = Math.ceil(nextAllowedAt.getTime() / 60_000) * 60_000;
+      return t(
+        "You have requested too many codes. You can request another one from {{time}}. If you already received a code that has not expired, enter it here.",
+        { time: hhmm(new Date(minute).toISOString()) },
+      );
+    }
+    const notSent = t("The email to {{email}} was not sent. Please try again.", {
+      email,
+    });
+    return secondsLeft > 0
+      ? `${notSent} ${t("The code you received earlier still works until it expires.")}`
+      : notSent;
+  };
+
+  const isSent = otpRequest?.status === "sent";
+  const outcome = otpRequest && (
+    <p
+      key={otpRequest.answeredAt}
+      role={isSent ? undefined : "alert"}
+      className={cn(
+        "text-sm wrap-anywhere",
+        isSent
+          ? "text-foreground-tertiary"
+          : "rounded-[10px] border border-destructive/50 bg-destructive/5 px-4 py-3 text-left",
+      )}
+    >
+      {outcomeText()}
+    </p>
+  );
 
   return (
     <div className="flex flex-col gap-[30px] lg:flex-row">
+      {/* Mounted from the start: screen readers skip a status that appears with its text. */}
+      <p role="status" className="sr-only">
+        {isRequestingOtp ? t("Sending...") : isSent && outcomeText()}
+      </p>
+
       {/* Card 1 — the address to prove */}
       <div className={cn(stepCardClassName, "flex flex-1 flex-col gap-6")}>
         <div className="flex flex-col gap-1">
@@ -66,7 +120,7 @@ export const StepEmail = memo(function StepEmail() {
             <Input
               type="email"
               autoComplete="email"
-              disabled={isOtpSent || isEmailLocked}
+              disabled={canEnterCode || isEmailLocked || isRequestingOtp}
               {...register("email", {
                 required: t("Email is required"),
                 pattern: {
@@ -85,17 +139,20 @@ export const StepEmail = memo(function StepEmail() {
           <FieldError errors={[errors.email]} />
         </Field>
 
+        {!canEnterCode && outcome}
+
         <div className="mt-auto flex flex-wrap items-center justify-end gap-3">
-          {isOtpSent && !isEmailLocked && (
+          {canEnterCode && !isEmailLocked && (
             <button
               type="button"
               onClick={changeEmail}
-              className="text-sm text-button-accent underline-offset-4 hover:underline"
+              disabled={isRequestingOtp}
+              className="text-sm text-button-accent underline-offset-4 hover:underline disabled:opacity-50"
             >
               {t("Change email")}
             </button>
           )}
-          {!isOtpSent && (
+          {!canEnterCode && (
             <Button
               variant="brown"
               onClick={requestOtp}
@@ -107,22 +164,19 @@ export const StepEmail = memo(function StepEmail() {
         </div>
       </div>
 
-      {/* Card 2 — the code from the inbox; only once one has been sent */}
-      {isOtpSent && (
+      {/* Card 2 — the code from the inbox; only once one may exist */}
+      {canEnterCode && (
         <div
           className={cn(
             stepCardClassName,
             "flex flex-1 flex-col items-center gap-6 text-center",
           )}
         >
-          <div className="flex flex-col gap-1">
+          <div className="flex flex-col gap-2">
             <h2 className="font-display-5 font-semibold !text-button-accent">
               {t("Enter your one-time code")}
             </h2>
-            <p className="text-sm text-foreground-tertiary">
-              {t("We sent a 6-digit code to")}{" "}
-              <span className="font-semibold text-foreground">{email}</span>
-            </p>
+            {outcome}
           </div>
 
           <div className="flex flex-col items-center gap-2">
@@ -151,26 +205,28 @@ export const StepEmail = memo(function StepEmail() {
           <Button
             variant="brown"
             onClick={verifyOtp}
-            isDisabled={isVerifyingOtp}
+            isDisabled={isVerifyingOtp || isRequestingOtp}
             className="min-w-[240px]"
           >
             {isVerifyingOtp ? t("Verifying...") : t("Verify & continue")}
           </Button>
 
           <div className="flex flex-col items-center gap-1 text-sm text-foreground-tertiary">
-            <p>
-              {secondsLeft > 0
-                ? t("Code expires in {{time}}", {
-                    time: formatCountdown(secondsLeft),
-                  })
-                : t("The code has expired, please request a new one.")}
-            </p>
+            {expiresAt && (
+              <p>
+                {secondsLeft > 0
+                  ? t("Code expires in {{time}}", {
+                      time: formatCountdown(secondsLeft),
+                    })
+                  : t("The code has expired, please request a new one.")}
+              </p>
+            )}
             <p>
               {t("Didn't get it?")}{" "}
               <button
                 type="button"
                 onClick={requestOtp}
-                disabled={isRequestingOtp}
+                disabled={isRequestingOtp || isLimited}
                 className="font-semibold text-button-accent underline-offset-4 hover:underline disabled:opacity-50"
               >
                 {isRequestingOtp ? t("Sending...") : t("Resend code")}

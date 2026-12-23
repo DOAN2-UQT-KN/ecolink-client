@@ -11,6 +11,7 @@ import {
   FieldError,
   FieldLabel,
 } from "@/components/ui/field";
+import { PhoneInput } from "@/components/form/PhoneInput";
 import { Input } from "@/components/ui/input";
 import {
   Select,
@@ -22,6 +23,7 @@ import {
 import TagStatus from "@/components/ui/TagStatus";
 import { OWNER_CANDIDATE_STATUS_TAG } from "@/constants/organizationApplicationStatus";
 import { cn } from "@/libs/utils";
+import { isVnMobile } from "@/utils/phone";
 import {
   LEGAL_REP_ID_TYPE_OPTIONS,
   MAX_OWNERS,
@@ -205,7 +207,7 @@ export const StepOwners = memo(function StepOwners() {
               ? t("For {{name}}.", { name: owners[legalRepIndex].fullName })
               : t("Choose the legal representative in the list above.")}{" "}
             {t(
-              "Used only to assess this application. It is never shown on your organization page, and we store the ID number as a one-way hash plus its last 4 characters.",
+              "Used only to review this application and never shown on your organization page. We protect your privacy and commit not to disclose this information.",
             )}
           </p>
         </div>
@@ -226,9 +228,12 @@ export const StepOwners = memo(function StepOwners() {
             <FieldLabel className="text-foreground-tertiary font-display-3">
               {t("Phone")} <span className="text-destructive">*</span>
             </FieldLabel>
-            <Input
+            <PhoneInput
               {...register("legalRepPhone", {
                 required: t("Phone is required"),
+                validate: (v) =>
+                  isVnMobile(v.replace(/[\s.-]/g, "")) ||
+                  t("Enter a valid phone number"),
               })}
               className={inputClassName}
             />
@@ -275,11 +280,11 @@ export const StepOwners = memo(function StepOwners() {
               placeholder={savedIdLast4 ? `•••• ${savedIdLast4}` : ""}
               className={inputClassName}
             />
-            <FieldDescription>
-              {savedIdLast4
-                ? t("Saved. Leave blank to keep it.")
-                : t("We never store the full number.")}
-            </FieldDescription>
+            {savedIdLast4 && (
+              <FieldDescription>
+                {t("Saved. Leave blank to keep it.")}
+              </FieldDescription>
+            )}
             <FieldError errors={[errors.legalRepIdNumber]} />
           </Field>
         </div>

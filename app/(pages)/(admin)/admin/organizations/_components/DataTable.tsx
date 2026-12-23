@@ -215,6 +215,7 @@ export function DataTable() {
               logoUrl={record.logo_url ?? ''}
               backgroundUrl={record.background_url ?? ''}
               contactEmail={record.contact_email ?? ''}
+              operatingAreas={record.operating_areas}
               theme={isDark ? 'dark' : 'light'}
               trigger={
                 <button

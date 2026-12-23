@@ -70,7 +70,7 @@ const AreaSuggestions = memo(function AreaSuggestions({
     { staleTime: 60_000 },
   );
   const areas = data?.data?.areas ?? [];
-  // The API sorts areas with waste points first, then the rest by forecast and distance.
+  // The API sorts areas with waste points first, then the rest by forecast, own operating area and distance.
   const collapsedCount =
     areas.filter((a) => a.free_report_count > 0).length + EMPTY_AREAS_SHOWN;
   const visibleAreas = showAll ? areas : areas.slice(0, collapsedCount);

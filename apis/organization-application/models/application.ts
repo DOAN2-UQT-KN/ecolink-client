@@ -1,3 +1,4 @@
+import type { OperatingArea } from "@/apis/area/models/area";
 import { IBaseResponse } from "@/types/BaseResponse";
 
 /** Mirrors `ApplicationDocType` on the server. */
@@ -51,6 +52,7 @@ export interface IApplicationProfile {
   latitude?: number | null;
   longitude?: number | null;
   description?: string | null;
+  operating_areas?: OperatingArea[];
 }
 
 export interface IApplicationChannel {

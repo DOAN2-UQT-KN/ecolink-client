@@ -1,5 +1,7 @@
 import { memo, useCallback, useMemo, useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
+import type { OperatingArea } from "@/apis/area/models/area";
+import { OperatingAreaList } from "@/components/ui/OperatingAreaList";
 import OrganizationCard from "@/modules/OrganizationCard/OrganizationCard";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { cn } from "@/libs/utils";
@@ -17,6 +19,7 @@ export type PreviewOrganizationPopoverProps = {
   logoUrl: string;
   backgroundUrl: string;
   contactEmail: string;
+  operatingAreas?: OperatingArea[];
   theme?: "light" | "dark";
   trigger: ReactNode;
 };
@@ -27,6 +30,7 @@ export const PreviewOrganizationPopover = memo(function PreviewOrganizationPopov
   logoUrl,
   backgroundUrl,
   contactEmail,
+  operatingAreas,
   theme = "dark",
   trigger,
 }: PreviewOrganizationPopoverProps) {
@@ -136,6 +140,18 @@ export const PreviewOrganizationPopover = memo(function PreviewOrganizationPopov
           <div className={bezelClass}>
             <OrganizationCard {...cardProps} />
           </div>
+        </div>
+
+        <div>
+          <span
+            className={cn(
+              "mb-2 block text-sm font-medium",
+              isDark ? "text-zinc-400" : "text-zinc-600",
+            )}
+          >
+            {t("Operating areas")}
+          </span>
+          <OperatingAreaList areas={operatingAreas} />
         </div>
       </DialogContent>
     </Dialog>

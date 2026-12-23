@@ -6,6 +6,7 @@ import { useTranslation } from 'react-i18next';
 
 import { useResendContactEmail } from '@/apis/organization/organizationById';
 import { Button } from '@/components/client/shared/Button';
+import { OperatingAreaList } from '@/components/ui/OperatingAreaList';
 import { RichTextContent } from '@/components/ui/RichTextContent';
 
 import { useOrganizationDetail } from '../_hooks/useOrganizationDetail';
@@ -92,6 +93,15 @@ export const GeneralInformation = memo(function GeneralInformation() {
           ) : (
             <span className="text-foreground-secondary">—</span>
           )}
+        </div>
+      </div>
+
+      <div>
+        <p className="text-xs font-medium text-foreground-tertiary uppercase tracking-wide">
+          {t('Operating areas')}
+        </p>
+        <div className="mt-2 text-sm text-foreground">
+          <OperatingAreaList areas={organization.operating_areas} />
         </div>
       </div>
 

@@ -28,6 +28,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
+import { OperatingAreaList } from "@/components/ui/OperatingAreaList";
 import { Checkbox } from "@/components/ui/checkbox";
 import FileTypeIcon from "@/components/ui/FileTypeIcon";
 import { RichTextContent } from "@/components/ui/RichTextContent";
@@ -475,7 +476,17 @@ export function ApplicationReviewDialog({
                     label={t("Type")}
                     value={application.org_type ? t(application.org_type) : ""}
                   />
-                  <ReviewRow label={t("Address")} value={application.profile?.address} />
+                  {application.profile?.address && (
+                    <ReviewRow label={t("Address")} value={application.profile.address} />
+                  )}
+                  {application.type === "NEW_ORG" && (
+                    <ReviewRow
+                      label={t("Operating areas")}
+                      value={
+                        <OperatingAreaList areas={application.profile?.operating_areas} />
+                      }
+                    />
+                  )}
                   <ReviewRow
                     label={t("Description")}
                     value={
@@ -551,7 +562,7 @@ export function ApplicationReviewDialog({
                 <ReviewSectionCard
                   title={t("Legal representative")}
                   hint={t(
-                    "Review-only. Never shown publicly, and only the last 4 characters of the ID number are stored.",
+                    "Private information, only for reviewing this application. Do not disclose it.",
                   )}
                   isDark={isDark}
                 >

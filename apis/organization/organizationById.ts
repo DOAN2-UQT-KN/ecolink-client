@@ -15,6 +15,7 @@ import {
   UsePostOptions,
 } from "@/hooks/reactQuery";
 import { useTranslation } from "react-i18next";
+import { useQueryClient } from "@tanstack/react-query";
 import { MessageType } from "@/utils/showMessage";
 import { IGetMembersRequest, IGetMembersResponse } from "./models/organizationMembers";
 import { IGetJoinRequestsRequest, IGetJoinRequestsResponse } from "./models/joinRequestModels";
@@ -97,8 +98,22 @@ export const useUpdateOrganization = (
   >,
 ) => {
   const { t } = useTranslation();
+  const queryClient = useQueryClient();
   return usePost({
-    mutationFn: updateOrganization,
+    // Refetch before resolving, so a reopened edit form never starts from the old data.
+    mutationFn: async (variables) => {
+      const response = await updateOrganization(variables);
+      await Promise.all(
+        [
+          ["organization", variables.id],
+          ["organization-by-slug"],
+          ["organizations"],
+          ["my-organizations"],
+          ["owned-organizations"],
+        ].map((queryKey) => queryClient.invalidateQueries({ queryKey })),
+      );
+      return response;
+    },
     messageSuccess: {
       content: t("Organization updated successfully"),
       type: MessageType.Toast,

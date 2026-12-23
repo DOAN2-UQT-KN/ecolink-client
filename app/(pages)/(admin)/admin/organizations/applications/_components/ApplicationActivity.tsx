@@ -91,7 +91,7 @@ const TONE_CLASSES: Record<Tone, { light: string; dark: string }> = {
   zinc: { light: "bg-zinc-100 text-zinc-600", dark: "bg-zinc-700 text-zinc-300" },
 };
 
-/** What the resubmit payload's `changedFields` entries mean to a reviewer. */
+/** What the resubmit payload's `changed_fields` entries mean to a reviewer. */
 const FIELD_LABELS: Record<string, string> = {
   orgType: "Type",
   "profile.name": "Name",
@@ -103,12 +103,13 @@ const FIELD_LABELS: Record<string, string> = {
   "profile.longitude": "Map location",
   "profile.location": "Map location",
   "profile.contactEmail": "Contact email",
+  "profile.operatingAreas": "Operating areas",
   channels: "Official channels",
   legalRepresentative: "Legal representative",
   owners: "Owners",
 };
 
-// The payload is free-form JSON written by several code paths; read it defensively.
+// Free-form JSON from several code paths, read defensively. The API snake_cases its keys, not its values.
 const readString = (payload: unknown, key: string): string | null => {
   const value = (payload as Record<string, unknown> | null)?.[key];
   return typeof value === "string" && value.trim() ? value : null;
@@ -187,7 +188,7 @@ export const ApplicationActivity = memo(function ApplicationActivity({
     const { payload } = event;
     switch (event.event_type) {
       case "SUBMITTED": {
-        const count = readNumber(payload, "ownerCount");
+        const count = readNumber(payload, "owner_count");
         return count === null ? null : (
           <p className="text-xs text-muted-foreground">
             {t("{{count}} owners listed", { count })}
@@ -212,13 +213,13 @@ export const ApplicationActivity = memo(function ApplicationActivity({
         // Latitude and longitude share one label; show it once.
         const fields = [
           ...new Set(
-            readArray(payload, "changedFields").map((field) =>
+            readArray(payload, "changed_fields").map((field) =>
               t(FIELD_LABELS[field] ?? field),
             ),
           ),
         ];
-        const added = readArray(payload, "addedDocumentIds").length;
-        const removed = readArray(payload, "removedDocumentIds").length;
+        const added = readArray(payload, "added_document_ids").length;
+        const removed = readArray(payload, "removed_document_ids").length;
         if (!fields.length && !added && !removed) {
           return (
             <p className="text-xs text-muted-foreground">
@@ -240,7 +241,7 @@ export const ApplicationActivity = memo(function ApplicationActivity({
         return message ? quote(message) : null;
       }
       case "REJECTED": {
-        const reason = readString(payload, "rejectReason");
+        const reason = readString(payload, "reject_reason");
         return reason ? quote(reason) : null;
       }
       case "APPROVED": {
@@ -248,7 +249,7 @@ export const ApplicationActivity = memo(function ApplicationActivity({
         return (
           <div className="flex flex-wrap gap-1.5">
             {lane && chip(t(`Lane ${lane}`), "lane")}
-            {readBoolean(payload, "grantBlueTick") && chip(t("Blue Tick granted"), "tick")}
+            {readBoolean(payload, "grant_blue_tick") && chip(t("Blue Tick granted"), "tick")}
           </div>
         );
       }
@@ -257,9 +258,9 @@ export const ApplicationActivity = memo(function ApplicationActivity({
         return reason ? quote(reason) : null;
       }
       case "DOCUMENT_VIEWED": {
-        const documentId = readString(payload, "documentId");
+        const documentId = readString(payload, "document_id");
         const document = documents.find((d) => d.id === documentId);
-        const name = document?.file_name ?? readString(payload, "docType");
+        const name = document?.file_name ?? readString(payload, "doc_type");
         return name ? (
           <p className="text-xs text-muted-foreground">{name}</p>
         ) : null;

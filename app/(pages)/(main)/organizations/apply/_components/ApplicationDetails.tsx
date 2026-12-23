@@ -6,6 +6,7 @@ import type { IApplication } from "@/apis/organization-application/models/applic
 import AppImage from "@/components/ui/AppImage";
 import { RichTextContent } from "@/components/ui/RichTextContent";
 import FileTypeIcon from "@/components/ui/FileTypeIcon";
+import { OperatingAreaList } from "@/components/ui/OperatingAreaList";
 import TagStatus from "@/components/ui/TagStatus";
 import { buildApplicantDocumentUrl } from "@/apis/organization-application/getApplication";
 import { APPLICATION_STATUS_TAG } from "@/constants/organizationApplicationStatus";
@@ -187,7 +188,11 @@ export const ApplicationDetails = memo(function ApplicationDetails({
           label={t("Contact email")}
           value={profile.contact_email ?? application.contact_email ?? ""}
         />
-        <SummaryRow label={t("Address")} value={profile.address ?? ""} />
+        {profile.address && <SummaryRow label={t("Address")} value={profile.address} />}
+        <SummaryRow
+          label={t("Operating areas")}
+          value={<OperatingAreaList areas={profile.operating_areas} />}
+        />
         <SummaryRow
           label={t("Description")}
           value={

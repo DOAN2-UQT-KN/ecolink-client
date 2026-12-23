@@ -2,6 +2,7 @@ import { memo } from "react";
 import { useTranslation } from "react-i18next";
 
 import { Checkbox } from "@/components/ui/checkbox";
+import { OperatingAreaList } from "@/components/ui/OperatingAreaList";
 import { FieldError } from "@/components/ui/field";
 import {
   CHANNEL_TYPE_OPTIONS,
@@ -17,6 +18,7 @@ import { DocumentNameLink } from "./DocumentNameLink";
 export const StepReview = memo(function StepReview() {
   const { t } = useTranslation();
   const {
+    application,
     form,
     goToStep,
     existingDocuments,
@@ -78,7 +80,13 @@ export const StepReview = memo(function StepReview() {
           )}
         />
         <SummaryRow label={t("Name")} value={values.name} />
-        <SummaryRow label={t("Address")} value={values.address} />
+        {application?.profile.address && (
+          <SummaryRow label={t("Address")} value={application.profile.address} />
+        )}
+        <SummaryRow
+          label={t("Operating areas")}
+          value={<OperatingAreaList areas={values.operatingAreas} />}
+        />
       </section>
 
       <section className="flex flex-col gap-3 rounded-md border border-[rgba(136,122,71,0.35)] p-4">

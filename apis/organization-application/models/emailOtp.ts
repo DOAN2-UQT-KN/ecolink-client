@@ -1,3 +1,4 @@
+import type { QueryError } from "@/hooks/reactQuery";
 import { IBaseResponse } from "@/types/BaseResponse";
 
 export interface IRequestApplicationOtpRequest {
@@ -9,6 +10,12 @@ export type IRequestApplicationOtpResponse = IBaseResponse<{
   sent_at: string;
   expires_at: string;
 }>;
+
+/** `expires_at` comes with 503 `EMAIL_SEND_UNCONFIRMED`, `next_allowed_at` with 429. */
+export interface IRequestApplicationOtpError extends QueryError {
+  expires_at?: string;
+  next_allowed_at?: string;
+}
 
 export interface IResolveApplicationEmailLinkRequest {
   token: string;

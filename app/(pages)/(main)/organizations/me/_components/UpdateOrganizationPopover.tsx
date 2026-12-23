@@ -10,6 +10,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Button } from "@/components/client/shared/Button";
+import { OperatingAreaPicker } from "@/components/form/OperatingAreaPicker";
 import { Input } from "@/components/ui/input";
 import { Field, FieldLabel, FieldError } from "@/components/ui/field";
 import RichTextEditor from "@/components/ui/RichTextEditor";
@@ -51,6 +52,7 @@ const EditOrganizationFormBody = memo(function EditOrganizationFormBody({
       logoUrl: organization.logo_url ?? "",
       backgroundUrl: organization.background_url ?? "",
       contactEmail: organization.contact_email ?? "",
+      operatingAreas: organization.operating_areas ?? [],
     }),
     [
       organization.id,
@@ -59,6 +61,7 @@ const EditOrganizationFormBody = memo(function EditOrganizationFormBody({
       organization.logo_url,
       organization.background_url,
       organization.contact_email,
+      organization.operating_areas,
     ],
   );
 
@@ -108,15 +111,18 @@ const EditOrganizationFormBody = memo(function EditOrganizationFormBody({
             name: data.name.trim(),
             contact_email: data.contactEmail.trim(),
             description: data.description.trim() || undefined,
-            logo_url,
-            background_url,
+            // The server rejects "": omit an absent image, send null to remove a background.
+            logo_url: logo_url || undefined,
+            background_url:
+              background_url || (organization.background_url ? null : undefined),
+            area_ids: data.operatingAreas.map((area) => area.id),
           },
         });
       } finally {
         setIsUploading(false);
       }
     },
-    [mutateAsync, orgId, t],
+    [mutateAsync, orgId, organization.background_url, t],
   );
 
   return (
@@ -182,6 +188,33 @@ const EditOrganizationFormBody = memo(function EditOrganizationFormBody({
             />
             <FieldError errors={[errors.description]} />
           </Field>
+
+          <Field>
+            <FieldLabel
+              htmlFor="edit-operating-areas"
+              className="text-foreground-tertiary font-display-3"
+            >
+              {t("Operating areas")} <span className="text-destructive">*</span>
+            </FieldLabel>
+            <Controller
+              name="operatingAreas"
+              control={control}
+              rules={{
+                validate: (areas) =>
+                  areas.length > 0 || t("Choose at least one operating area"),
+              }}
+              render={({ field }) => (
+                <OperatingAreaPicker
+                  id="edit-operating-areas"
+                  ref={field.ref}
+                  value={field.value}
+                  onChange={field.onChange}
+                  invalid={!!errors.operatingAreas}
+                />
+              )}
+            />
+            <FieldError errors={[errors.operatingAreas]} />
+          </Field>
         </div>
 
         <div className="flex flex-col gap-6">
@@ -195,7 +228,9 @@ const EditOrganizationFormBody = memo(function EditOrganizationFormBody({
             label={t("Logo")}
             error={errors.logoUrl}
             cropAspect={1}
-            required={false}
+            // The server cannot clear a logo, so an existing one can only be replaced.
+            required={Boolean(organization.logo_url)}
+            requiredMessage={t("Logo is required")}
           />
 
           <OrganizationImageField
@@ -228,7 +263,7 @@ const EditOrganizationFormBody = memo(function EditOrganizationFormBody({
           </Field>
         </div>
 
-        <DialogFooter className="space-x-2 sm:gap-0 pt-2 h-[50px]">
+        <DialogFooter className="sm:space-x-2 sm:gap-0 pt-2 sm:h-[50px] [&>button]:min-h-[42px]">
           <Button
             type="button"
             variant="outlined-brown"

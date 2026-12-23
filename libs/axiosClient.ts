@@ -62,6 +62,8 @@ const PUBLIC_AUTH_PATHS = [
     "/api/v1/organization-applications",
     // Invitation links are opened from an email, often by someone not signed in.
     "/api/v1/organization-invitations",
+    // Area names for the application form.
+    "/api/v1/areas",
 ]
 
 const isPublicAuthRequest = (url?: string): boolean =>

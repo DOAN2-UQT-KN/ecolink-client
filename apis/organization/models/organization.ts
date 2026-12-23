@@ -1,3 +1,4 @@
+import type { OperatingArea } from "@/apis/area/models/area";
 import { IUser } from "@/apis/auth/models/user";
 import type {
   OrganizationChannelType,
@@ -92,6 +93,7 @@ export interface IOrganization {
   latitude?: number | null;
   longitude?: number | null;
   channels?: IOrganizationChannel[];
+  operating_areas?: OperatingArea[];
   /**
    * People with an owner role. An organization never logs in: these are the users who act
    * for it. Never empty for an active organization.

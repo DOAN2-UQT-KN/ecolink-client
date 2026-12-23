@@ -106,7 +106,7 @@ function ConfirmationSummary({ confirmation }: { confirmation: IOwnerConfirmatio
               "",
           )}
         />
-        <SummaryRow label={t("Address")} value={organization.address ?? ""} />
+        {organization.address && <SummaryRow label={t("Address")} value={organization.address} />}
         <SummaryRow label={t("Submitted by")} value={confirmation.submitter_email} />
         <SummaryRow
           label={t("Your role")}

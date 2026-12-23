@@ -23,6 +23,8 @@ export interface IAreaSuggestion {
   last_cleaned_at: string | null;
   suggested_action: SuggestedAction;
   score: number;
+  /** Absent from a server that predates operating areas. */
+  in_operating_area: boolean;
 }
 
 /** Query keys are camelCase: the service converts bodies, not query strings. */

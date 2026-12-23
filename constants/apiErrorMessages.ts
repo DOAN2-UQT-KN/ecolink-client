@@ -7,6 +7,10 @@
  */
 const API_ERROR_MESSAGES: Record<string, string> = {
   AREA_SUPPORT_NOT_SENT: "No support request was sent",
+  OPERATING_AREA_REQUIRED: "Choose at least one operating area",
+  APPLICATION_AREA_MISSING:
+    "This application has no operating area. Ask the applicant for more information before approving it.",
+  EMAIL_SEND_UNCONFIRMED: "The email may have been sent",
   AREA_INVITE_COOLDOWN:
     "Residents were notified about this area less than 7 days ago. Nothing was sent.",
   AREA_NO_SPOT_TO_VERIFY: "There is no spot left to verify in this area. Nothing was sent.",

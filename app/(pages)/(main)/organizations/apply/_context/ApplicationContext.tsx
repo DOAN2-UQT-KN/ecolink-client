@@ -13,12 +13,14 @@ import {
 } from "@/apis/organization-application/emailOtp";
 import { buildApplicantDocumentUrl } from "@/apis/organization-application/getApplication";
 import { uploadApplicationDocument } from "@/apis/organization-application/presignDocument";
+import type { IRequestApplicationOtpError } from "@/apis/organization-application/models/emailOtp";
 import {
   EDITABLE_APPLICATION_STATUSES,
   type ApplicationDocType,
   type IApplication,
   type IApplicationDocument,
 } from "@/apis/organization-application/models/application";
+import type { QueryError } from "@/hooks/reactQuery";
 import { uploadToCloudinary } from "@/libs/cloudinary";
 import { queryClient } from "@/libs/queryClient";
 import { useRouter, useSearchParams } from "@/libs/router";
@@ -66,6 +68,20 @@ export const applicationStatusPath = (id: string, token: string) =>
 export const applicationEditPath = (id: string, token: string) =>
   `/organizations/apply/edit/${id}?token=${encodeURIComponent(token)}`;
 
+/** The outcome of the latest code request. */
+export interface OtpRequest {
+  status: "sent" | "not_sent" | "unknown" | "limited";
+  email: string;
+  /** Changes with every answer, so that a repeated outcome is announced again. */
+  answeredAt: number;
+  /** When the latest known code stops working; `null` when that is not known. */
+  expiresAt: Date | null;
+  /** Only when `limited`. */
+  nextAllowedAt: Date | null;
+  /** Stays true once a code may exist, whatever a later request answers. */
+  canEnterCode: boolean;
+}
+
 interface ApplicationContextType {
   form: UseFormReturn<ApplicationFormValues>;
   /** Steps this flow walks through: the email gate, or the draft editor. */
@@ -82,8 +98,8 @@ interface ApplicationContextType {
   /** The address that passed the OTP; it must stay on the owner list. */
   submitterEmail: string;
 
-  /** When the latest code stops working; `null` until one has been sent. */
-  otpExpiresAt: Date | null;
+  /** `null` until the first answer, and again after `changeEmail`. */
+  otpRequest: OtpRequest | null;
   /** True when the form was reopened from the mailed link, so the address is fixed. */
   isEmailLocked: boolean;
   /** Drops the sent code so another address can be entered (not offered when locked). */
@@ -123,7 +139,7 @@ export const ApplicationContext = createContext<
 /** Fields each step owns, so "Continue" only validates what is on screen. */
 const STEP_FIELDS: Record<ApplicationStep, (keyof ApplicationFormValues)[]> = {
   email: ["email"],
-  profile: ["orgType", "name", "address", "latitude", "longitude", "logo"],
+  profile: ["orgType", "name", "operatingAreas", "logo"],
   contact: ["contactEmail", "channels"],
   owners: [
     "owners",
@@ -156,7 +172,8 @@ export const ApplicationProvider = ({
     edit?.application ?? null,
   );
   const [stepIndex, setStepIndex] = React.useState(0);
-  const [otpExpiresAt, setOtpExpiresAt] = React.useState<Date | null>(null);
+  const [otpRequest, setOtpRequest] = React.useState<OtpRequest | null>(null);
+  const isOtpRequestRunning = React.useRef(false);
   const [isEmailLocked, setIsEmailLocked] = React.useState(false);
   const [isUploadingDocument, setIsUploadingDocument] = React.useState(false);
   const [isUploadingImages, setIsUploadingImages] = React.useState(false);
@@ -213,7 +230,14 @@ export const ApplicationProvider = ({
   React.useEffect(() => {
     if (!emailLink?.data) return;
     form.setValue("email", emailLink.data.email);
-    setOtpExpiresAt(new Date(emailLink.data.expires_at));
+    setOtpRequest({
+      status: "sent",
+      email: emailLink.data.email,
+      answeredAt: Date.now(),
+      expiresAt: new Date(emailLink.data.expires_at),
+      nextAllowedAt: null,
+      canEnterCode: true,
+    });
     setIsEmailLocked(true);
   }, [emailLink, form]);
 
@@ -230,17 +254,63 @@ export const ApplicationProvider = ({
   }, [isEmailLinkInvalid, t]);
 
   const requestOtp = useCallback(async () => {
-    const valid = await form.trigger("email");
-    if (!valid) return;
-    const response = await requestOtpAsync({
-      email: form.getValues("email").trim(),
-    });
-    setOtpExpiresAt(new Date(response.data.expires_at));
-    form.setValue("otp", "");
+    // State updates too late to stop a double click.
+    if (isOtpRequestRunning.current) return;
+    isOtpRequestRunning.current = true;
+    try {
+      const valid = await form.trigger("email");
+      if (!valid) return;
+      const email = form.getValues("email").trim();
+      const settle = (
+        outcome: Pick<OtpRequest, "status"> & Partial<OtpRequest>,
+      ) =>
+        setOtpRequest((current) => ({
+          email,
+          answeredAt: Date.now(),
+          expiresAt: current?.expiresAt ?? null,
+          nextAllowedAt: null,
+          canEnterCode: current?.canEnterCode ?? false,
+          ...outcome,
+        }));
+
+      try {
+        const { data } = await requestOtpAsync({ email });
+        settle({
+          status: "sent",
+          expiresAt: new Date(data.expires_at),
+          canEnterCode: true,
+        });
+        form.setValue("otp", "");
+        form.clearErrors("otp");
+      } catch (e) {
+        const error = e as IRequestApplicationOtpError;
+        if (error.status === 429 && error.next_allowed_at) {
+          settle({
+            status: "limited",
+            nextAllowedAt: new Date(error.next_allowed_at),
+            canEnterCode: true,
+          });
+        } else if (
+          error.code === "SERVICE_UNAVAILABLE" ||
+          (error.status && error.status < 500)
+        ) {
+          settle({ status: "not_sent" });
+        } else {
+          // `EMAIL_SEND_UNCONFIRMED`, another 5xx or no answer: the email may still arrive.
+          settle({
+            status: "unknown",
+            expiresAt: error.expires_at ? new Date(error.expires_at) : null,
+            canEnterCode: true,
+          });
+        }
+      }
+    } finally {
+      isOtpRequestRunning.current = false;
+    }
   }, [form, requestOtpAsync]);
 
   const changeEmail = useCallback(() => {
-    setOtpExpiresAt(null);
+    setOtpRequest(null);
     form.setValue("otp", "");
     form.clearErrors("otp");
   }, [form]);
@@ -463,12 +533,25 @@ export const ApplicationProvider = ({
     [form],
   );
 
+  const showMissingArea = useCallback(() => {
+    goToStep("profile");
+    form.setError("operatingAreas", {
+      message: t("Choose at least one operating area"),
+    });
+    // The picker mounts with the profile step; focus it once it has.
+    requestAnimationFrame(() => form.setFocus("operatingAreas"));
+  }, [form, goToStep, t]);
+
   /**
    * Saves, then submits. From here every other owner gets a confirmation email; the
    * application only reaches the review queue once all of them have confirmed.
    */
   const submit = useCallback(async () => {
     if (!application) return;
+    if (!form.getValues("operatingAreas").length) {
+      showMissingArea();
+      return;
+    }
     const valid = await form.trigger();
     if (!valid) return;
 
@@ -481,14 +564,23 @@ export const ApplicationProvider = ({
         token: trackingToken,
         consent: form.getValues("consent"),
       });
-    } catch {
+    } catch (error) {
+      if ((error as QueryError).code === "OPERATING_AREA_REQUIRED") showMissingArea();
       return;
     }
     await queryClient.invalidateQueries({
       queryKey: ["organization-application", application.id, trackingToken],
     });
     router.push(applicationStatusPath(application.id, trackingToken));
-  }, [application, form, router, saveDraft, submitApplicationAsync, trackingToken]);
+  }, [
+    application,
+    form,
+    router,
+    saveDraft,
+    showMissingArea,
+    submitApplicationAsync,
+    trackingToken,
+  ]);
 
   // A draft that is no longer editable (submitted in another tab, say) belongs on the
   // tracking page.
@@ -514,7 +606,7 @@ export const ApplicationProvider = ({
       back,
       application,
       submitterEmail,
-      otpExpiresAt,
+      otpRequest,
       isEmailLocked,
       changeEmail,
       requestOtp,
@@ -552,7 +644,7 @@ export const ApplicationProvider = ({
       isVerifyingOtp,
       next,
       openDocumentPreview,
-      otpExpiresAt,
+      otpRequest,
       removeDocument,
       removedDocumentIds,
       requestOtp,

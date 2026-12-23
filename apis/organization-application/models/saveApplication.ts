@@ -29,7 +29,7 @@ export interface ISaveApplicationRequest {
   id: string;
   token: string;
   org_type?: OrgType | "";
-  profile?: IApplicationProfile;
+  profile?: IApplicationProfile & { area_ids?: number[] };
   channels?: IApplicationChannel[];
   legal_representative?: ILegalRepresentativeInput;
   /** The full owner list; rows left out are marked removed on the server. */

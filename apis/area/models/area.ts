@@ -10,6 +10,14 @@ export type AreaSuggestion =
   | "CLEAR_BACKLOG"
   | "NO_ACTION";
 
+/** A ward an organization works in, or can choose. */
+export interface OperatingArea {
+  id: number;
+  name: string;
+}
+
+export type IGetOperatingAreaOptionsResponse = IBaseResponse<{ items: OperatingArea[] }>;
+
 export interface IAreaCounts {
   awaiting_moderation_count: number;
   approved_report_count: number;
@@ -22,6 +30,8 @@ export interface IArea extends IAreaCounts {
   name: string;
   risk_level: AreaRiskLevel;
   suggestion: AreaSuggestion;
+  /** Upcoming campaigns split by status; absent means unknown. */
+  campaigns_by_status?: Array<{ status: number; count: number }>;
 }
 
 export type IGetAreasResponse = IBaseResponse<{
@@ -36,44 +46,17 @@ export interface IAreaPageRequest {
   limit: number;
 }
 
-export interface IAreaReport {
-  id: string;
-  title: string | null;
-  status: number;
-  severity_level: number | null;
-  detail_address: string | null;
-  created_at: string;
-}
-
-export interface IAreaCampaign {
-  id: string;
-  title: string | null;
-  status: number;
-  organization_name: string | null;
-  first_day: string | null;
-  last_day: string | null;
-}
-
-export type IGetAreaReportsResponse = IBaseResponse<{
-  items: IAreaReport[];
-  total: number;
-  page: number;
-  limit: number;
-  total_pages: number;
-}>;
-
-export type IGetAreaCampaignsResponse = IBaseResponse<{
-  items: IAreaCampaign[];
-  total: number;
-  page: number;
-  limit: number;
-  total_pages: number;
-}>;
-
 export interface IAreaOrganization {
   id: string;
   name: string;
   logo_url: string | null;
+  contact_email: string | null;
+  /** This area is one of its operating areas. */
+  registered: boolean;
+  /** Border to border to its nearest operating area; 0 when registered or bordering, null without areas. */
+  distance_km: number | null;
+  /** This area first when registered, then by name. */
+  operating_areas: OperatingArea[];
   /** Support requests received in the last 7 days, all areas. */
   recent_request_count: number;
   /** Both set only while this area's 7-day wait is running; the row cannot then be selected. */
@@ -81,7 +64,13 @@ export interface IAreaOrganization {
   next_allowed_at: string | null;
 }
 
-export type IGetAreaOrganizationsResponse = IBaseResponse<{ items: IAreaOrganization[] }>;
+export type IGetAreaOrganizationsResponse = IBaseResponse<{
+  items: IAreaOrganization[];
+  total: number;
+  page: number;
+  limit: number;
+  total_pages: number;
+}>;
 
 export interface ICreateSupportRequestRequest {
   areaId: string;
@@ -111,6 +100,8 @@ export interface ISupportRequest {
   id: string;
   organization_id: string;
   organization_name: string;
+  organization_logo_url: string | null;
+  organization_contact_email: string | null;
   /** Null when identity does not answer or does not know the user. */
   sent_by_name: string | null;
   note: string | null;

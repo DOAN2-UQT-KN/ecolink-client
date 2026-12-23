@@ -1,3 +1,4 @@
+import type { OperatingArea } from "@/apis/area/models/area";
 import { ICreateOrganizationRequest } from "@/apis/organization/models/createOrganization";
 
 /**
@@ -15,6 +16,7 @@ export interface OrganizationFormValues {
   logoUrl: OrganizationImageSource;
   backgroundUrl: OrganizationImageSource;
   contactEmail: string;
+  operatingAreas: OperatingArea[];
 }
 
 export function toCreateOrganizationRequest(params: {

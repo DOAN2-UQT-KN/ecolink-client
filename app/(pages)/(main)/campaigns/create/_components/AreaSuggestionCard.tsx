@@ -97,6 +97,12 @@ const AreaSuggestionCard = memo(function AreaSuggestionCard({
       description={t(REASON[area.suggested_action])}
       pills={
         <>
+          {area.in_operating_area && (
+            // Long in Vietnamese: wraps inside the narrow phone card instead of overflowing it.
+            <Pill tone="green" className="max-w-full whitespace-normal">
+              {t('In your operating area')}
+            </Pill>
+          )}
           {severity && (
             <Pill tone={severityTone}>{t('{{level}} severity', { level: t(severity.label) })}</Pill>
           )}

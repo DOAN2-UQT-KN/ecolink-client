@@ -7,8 +7,11 @@ export interface IUpdateOrganizationRequest {
   name?: string;
   description?: string;
   logo_url?: string;
-  background_url?: string;
+  /** `null` removes the image. */
+  background_url?: string | null;
   contact_email?: string;
+  /** The complete new set; omitted leaves it unchanged. */
+  area_ids?: number[];
 }
 
 export type IGetOrganizationByIdResponse = IBaseResponse<{
