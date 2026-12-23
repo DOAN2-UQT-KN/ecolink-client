@@ -23,7 +23,7 @@ export type IVoteRiskSiteResponse = IBaseResponse<{
   verdict: RiskVerdict;
 }>;
 
-/** A high-risk cell on the map. */
+/** A cell on the risk map: high or medium. */
 export interface IRiskCell {
   cell_key: string;
   latitude: number;
@@ -38,19 +38,40 @@ export type IGetRiskCellsResponse = IBaseResponse<{
   items: IRiskCell[];
 }>;
 
-/** A cell to ask the user about near them (same card whatever its tier). */
+/** A cell to ask the user about near them. */
+/** Check result of a forecast cell, as the area map gets it. */
+export type AreaSpotStatus = "has_trash" | "no_trash" | "disputed" | "unanswered";
+
+export interface IAreaRiskCell {
+  cell_key: string;
+  latitude: number;
+  longitude: number;
+  tier: "high" | "medium";
+  status: AreaSpotStatus;
+}
+
+export type IGetAreaRiskCellsResponse = IBaseResponse<{
+  version: string | null;
+  grid_size_m: number | null;
+  items: IAreaRiskCell[];
+}>;
+
 export interface IRiskPrompt {
   cell_key: string;
   version: string;
   latitude: number;
   longitude: number;
   distance_m: number;
+  /** Only when the request named levels. */
+  tier?: RiskTier;
 }
 
 export interface IGetNearRiskCellsRequest {
   lat: number;
   lng: number;
   radius_m?: number;
+  /** Comma list of levels ("high,medium"); without it the server mixes in a sample of other cells. */
+  tier?: string;
 }
 
 export type IGetNearRiskCellsResponse = IBaseResponse<{ items: IRiskPrompt[] }>;
@@ -70,11 +91,13 @@ export interface IRiskSiteRow {
   report_count: number;
   status: CellVerdictStatus;
   last_voted_at: string;
+  area: { id: number; name: string } | null;
 }
 
 export interface IGetRiskSitesRequest {
   page: number;
   limit: number;
+  area_id?: number;
 }
 
 export type IGetRiskSitesResponse = IBaseResponse<{

@@ -43,16 +43,6 @@ export function AppSidebar({ mode, collapsed, onToggle }: { mode: NavMode; colla
 
   return (
     <aside className="sticky top-14 z-30 hidden overflow-x-hidden overflow-y-auto h-[calc(100dvh-3.5rem)] flex-col gap-4 py-4 rail:overflow-visible min-[820px]:flex">
-      <button
-        type="button"
-        onClick={onToggle}
-        aria-expanded={!collapsed}
-        aria-label={collapsed ? t('Expand sidebar') : t('Collapse sidebar')}
-        title={collapsed ? t('Expand sidebar') : t('Collapse sidebar')}
-        className="flex h-9 w-full shrink-0 cursor-pointer items-center justify-end rounded-[8px] px-3 text-foreground/75 outline-none transition-[padding,color,background-color] duration-250 ease-out hover:bg-button-accent/5 hover:text-button-accent focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring rail:px-[22px] motion-reduce:transition-none max-[1179px]:hidden"
-      >
-        <ToggleIcon className="size-5" aria-hidden />
-      </button>
       <AnimatePresence mode="popLayout" initial={false} custom={dir}>
       <motion.nav
         key={mode}
@@ -89,6 +79,16 @@ export function AppSidebar({ mode, collapsed, onToggle }: { mode: NavMode; colla
       </motion.nav>
       </AnimatePresence>
       <div className="flex flex-col gap-2 border-t border-[rgba(136,122,71,0.2)] pt-4">
+        <button
+          type="button"
+          onClick={onToggle}
+          aria-expanded={!collapsed}
+          aria-label={collapsed ? t('Expand sidebar') : t('Collapse sidebar')}
+          title={collapsed ? t('Expand sidebar') : t('Collapse sidebar')}
+          className="flex h-9 w-full shrink-0 cursor-pointer items-center justify-end rounded-[8px] px-3 text-foreground/75 outline-none transition-[padding,color,background-color] duration-250 ease-out hover:bg-button-accent/5 hover:text-button-accent focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring rail:px-[22px] motion-reduce:transition-none max-[1179px]:hidden"
+        >
+          <ToggleIcon className="size-5" aria-hidden />
+        </button>
         <Link href={action.href} className="btn btn-brown btn-medium btn-enabled group relative w-full px-4 py-[13px] rail:!gap-0 rail:px-0">
           <TbPlus aria-hidden />
           <span className={LABEL}>{t(action.label)}</span>

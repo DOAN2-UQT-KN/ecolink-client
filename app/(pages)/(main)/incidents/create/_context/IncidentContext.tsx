@@ -8,6 +8,8 @@ interface IncidentContextType {
   onSubmit: (data: IncidentFormValues) => void;
   isPending: boolean;
   isUploading: boolean;
+  /** Opened from a risk-map cell: the report is linked to that cell, so its place must not move. */
+  isAddressLocked: boolean;
 }
 
 export const IncidentContext = createContext<IncidentContextType | undefined>(undefined);
@@ -53,8 +55,8 @@ export const IncidentProvider = ({ children }: { children: ReactNode }) => {
   });
 
   const contextValue = useMemo(
-    () => ({ form, onSubmit, isPending, isUploading }),
-    [form, onSubmit, isPending, isUploading],
+    () => ({ form, onSubmit, isPending, isUploading, isAddressLocked: Boolean(prefill.riskCell) }),
+    [form, onSubmit, isPending, isUploading, prefill],
   );
 
   return (

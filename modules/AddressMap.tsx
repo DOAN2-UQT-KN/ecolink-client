@@ -80,6 +80,8 @@ const AddressMap = memo(function AddressMap({ position, setPosition, popupText }
       onClick={(e: MapLayerMouseEvent) => setPosition({ lat: e.lngLat.lat, lng: e.lngLat.lng })}
       onLoad={() => {
         loadedRef.current = true;
+        // A position set before the map existed was missed by the effect above.
+        if (position) mapRef.current?.jumpTo({ center: [position.lng, position.lat] });
       }}
       // A style that never loads (bad key, quota) leaves a blank box; tile errors after load are ignored.
       onError={() => {

@@ -20,6 +20,7 @@ import { useIncident } from "../_hooks/useIncident";
 import { useTranslation } from "react-i18next";
 import { cn } from "@/libs/utils";
 import { AddressSearchField } from "@/components/form/AddressSearchField";
+import { TbLock } from "react-icons/tb";
 import { toast } from "sonner";
 import type { IncidentFormValues } from "@/modules/ReportComposer";
 
@@ -45,7 +46,7 @@ type AddressSnapshot = {
 
 const Address = memo(function Address() {
   const { t } = useTranslation();
-  const { form } = useIncident();
+  const { form, isAddressLocked } = useIncident();
   const { register, setValue, getValues, control } = form;
   const detailAddress = useWatch({ control, name: "detailAddress" });
   const { errors } = useFormState<IncidentFormValues>({
@@ -165,15 +166,24 @@ const Address = memo(function Address() {
     }
 
     reverseTimerRef.current = setTimeout(async () => {
+      // A locked address cannot be typed by hand: without a street name, its coordinates stand in.
+      const fallBackToCoordinates = () => {
+        if (isAddressLocked) {
+          writeDetailAddressFromReverse(`${position.lat.toFixed(5)}, ${position.lng.toFixed(5)}`);
+        }
+      };
       try {
         const parsedAddress = await getAddressFromLatLng(position.lat, position.lng);
         reverseCacheRef.current.set(cacheKey, parsedAddress);
 
         if (parsedAddress.detailAddress) {
           writeDetailAddressFromReverse(parsedAddress.detailAddress);
+        } else {
+          fallBackToCoordinates();
         }
       } catch {
         // Keep manual form values untouched when reverse geocoding fails.
+        fallBackToCoordinates();
       }
     }, REVERSE_DEBOUNCE_MS);
 
@@ -182,7 +192,7 @@ const Address = memo(function Address() {
         clearTimeout(reverseTimerRef.current);
       }
     };
-  }, [position, writeDetailAddressFromReverse]);
+  }, [position, isAddressLocked, writeDetailAddressFromReverse]);
 
   const useCurrentLocation = useCallback(() => {
     if (!navigator.geolocation) {
@@ -302,10 +312,10 @@ const Address = memo(function Address() {
 
   const handleMapPosition = useCallback(
     (pos: LatLng) => {
-      if (isEditingRef.current) return;
+      if (isEditingRef.current || isAddressLocked) return;
       applyPosition(pos, "map");
     },
-    [applyPosition],
+    [applyPosition, isAddressLocked],
   );
 
   const hasLocationError = Boolean(errors.latitude || errors.longitude);
@@ -319,6 +329,7 @@ const Address = memo(function Address() {
         <Field className="w-full h-full gap-2">
           <FieldLabel className="text-foreground-tertiary font-display-3">
             {t("Detail address")} <span className="text-destructive">*</span>
+            {isAddressLocked && <TbLock className="size-4 shrink-0" role="img" aria-label={t("Locked")} />}
           </FieldLabel>
 
           {!isEditing ? (
@@ -332,24 +343,26 @@ const Address = memo(function Address() {
                 {detailAddress || t("Street, house number...")}
               </p>
               <FieldError errors={[errors.detailAddress]} />
-              <div className="flex flex-wrap justify-end gap-2">
-                <Button
-                  type="button"
-                  variant="outlined-brown"
-                  className="w-fit"
-                  onClick={useCurrentLocation}
-                >
-                  {t("Use current location")}
-                </Button>
-                <Button
-                  type="button"
-                  variant="outlined-brown"
-                  className="w-fit"
-                  onClick={startEditing}
-                >
-                  {t("Edit")}
-                </Button>
-              </div>
+              {!isAddressLocked && (
+                <div className="flex flex-wrap justify-end gap-2">
+                  <Button
+                    type="button"
+                    variant="outlined-brown"
+                    className="w-fit"
+                    onClick={useCurrentLocation}
+                  >
+                    {t("Use current location")}
+                  </Button>
+                  <Button
+                    type="button"
+                    variant="outlined-brown"
+                    className="w-fit"
+                    onClick={startEditing}
+                  >
+                    {t("Edit")}
+                  </Button>
+                </div>
+              )}
             </>
           ) : (
             <>

@@ -9,6 +9,7 @@ import { Button } from "@/components/client/shared/Button";
 
 import { useTranslation } from "react-i18next";
 import { useCallback } from "react";
+import { useSearchParams } from "@/libs/router";
 import showMessage, { MessageLevel, MessageType } from "@/utils/showMessage";
 
 function CreateIncidentContent() {
@@ -73,8 +74,10 @@ function CreateIncidentContent() {
 }
 
 export default function CreateIncidentPage() {
+  const riskCell = useSearchParams().get("risk_cell");
   return (
-    <IncidentProvider>
+    // Leaving a risk cell for a plain report keeps this route: the key drops the locked place.
+    <IncidentProvider key={riskCell ?? ""}>
       <CreateIncidentContent />
     </IncidentProvider>
   );

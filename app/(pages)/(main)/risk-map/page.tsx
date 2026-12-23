@@ -11,7 +11,7 @@ import MapGL, {
 } from "react-map-gl/maplibre";
 import type { FeatureCollection, Point, Polygon } from "geojson";
 import type { GeoJSONSource } from "maplibre-gl";
-import { TbCurrentLocation } from "react-icons/tb";
+import { TbCurrentLocation, TbEye, TbEyeOff } from "react-icons/tb";
 import "maplibre-gl/dist/maplibre-gl.css";
 
 import { useGetNearRiskCells } from "@/apis/risk-site/getNearRiskCells";
@@ -24,7 +24,7 @@ import { haversineMeters, hasGeolocation } from "@/libs/geo";
 import type { LatLng } from "@/libs/geocoding";
 import { GOONG_STYLE_URL } from "@/libs/goong";
 import { cn } from "@/libs/utils";
-import { RiskPromptCard } from "@/modules/RiskPromptCard";
+import { RISK_TIER_TAG, RiskPromptCard } from "@/modules/RiskPromptCard";
 import useAuthStore from "@/stores/useAuthStore";
 
 /** Without a Goong key (local dev) fall back to plain OpenStreetMap tiles. */
@@ -59,13 +59,37 @@ const LAYER_CELLS = "risk-cell-fill";
 // Map paint cannot read CSS variables: these repeat the app's warning tone, --foreground-tertiary,
 // --button-accent and --background-primary.
 const COLOR_HIGH = "#c2410c";
+const COLOR_MEDIUM = "#f2a06b";
+const COLOR_ON_MEDIUM = "#5f1f06";
 const COLOR_ANSWERED = "#7e7e7e";
 const COLOR_SELECTED = "#665814";
 const COLOR_PAGE = "#f5f4eb";
-// Answered by me: grey, so the map shows what is left to check.
-const CELL_COLOR = ["case", ["==", ["get", "answered"], 1], COLOR_ANSWERED, COLOR_HIGH] as never;
 
-function squareOf(c: IRiskCell, sizeM: number): [number, number][] {
+const MAP_TIERS = ["high", "medium"] as const;
+type MapTier = (typeof MAP_TIERS)[number];
+/** Same hue, two strengths. */
+const TIER_PAINT: Record<MapTier, { color: string; opacity: number }> = {
+  high: { color: COLOR_HIGH, opacity: 0.55 },
+  medium: { color: COLOR_MEDIUM, opacity: 0.35 },
+};
+
+const IS_HIGH = ["==", ["get", "tier"], "high"];
+// Answered by me: grey, so the map shows what is left to check.
+const CELL_COLOR = ["case", ["==", ["get", "answered"], 1], COLOR_ANSWERED, IS_HIGH, COLOR_HIGH, COLOR_MEDIUM] as never;
+// A bubble takes the strongest level inside it.
+const CLUSTER_PROPERTIES = { high: ["+", ["case", IS_HIGH, 1, 0]] };
+const byCluster = (high: string, medium: string) => ["case", [">", ["get", "high"], 0], high, medium] as never;
+
+type CellProperties = { key: string; answered: number; tier: string };
+const propertiesOf = (c: IRiskCell): CellProperties => ({
+  key: c.cell_key,
+  answered: c.my_verdict ? 1 : 0,
+  tier: c.tier,
+});
+
+const nearCardId = (cellKey: string) => `near-${cellKey}`;
+
+function squareOf(c: Pick<IRiskCell, "latitude" | "longitude">, sizeM: number): [number, number][] {
   const dLat = sizeM / 2 / M_PER_DEG_LAT;
   const dLng = sizeM / 2 / (M_PER_DEG_LAT * Math.cos((c.latitude * Math.PI) / 180));
   const { longitude: x, latitude: y } = c;
@@ -79,13 +103,14 @@ function squareOf(c: IRiskCell, sizeM: number): [number, number][] {
 }
 
 /**
- * Areas the dumpsite-risk model ranks highest (top 10 % of the active run), drawn from the API. The
- * score is relative and has no time dimension: the page says "high risk", never a percentage or a
- * forecast. "Near me" lists the cells to check around the user, which may include other cells too.
+ * High (top 10 %) and medium (next 40 %) areas of the active dumpsite-risk run, drawn from the API.
+ * The score is relative and has no time dimension: the page names a level, never a percentage or a
+ * forecast. The level filter applies to the map and to the "near me" list.
  */
 export default function RiskMapPage() {
   const { t } = useTranslation();
   const mapRef = useRef<MapRef>(null);
+  const mapBoxRef = useRef<HTMLDivElement>(null);
   const isAuthenticated = useAuthStore((s) => s.is_authenticated);
 
   const { data, isLoading } = useGetRiskCells();
@@ -99,36 +124,62 @@ export default function RiskMapPage() {
   const [locateError, setLocateError] = useState<string | null>(null);
   const [hidden, setHidden] = useState<Set<string>>(() => new Set());
 
+  const [shownTiers, setShownTiers] = useState<readonly MapTier[]>(MAP_TIERS);
+  const toggleTier = (tier: MapTier) =>
+    // Rebuilt in MAP_TIERS order, so the same choice is always the same request.
+    setShownTiers((shown) => MAP_TIERS.filter((x) => (x === tier ? !shown.includes(x) : shown.includes(x))));
+
   const { data: nearData, isFetching: nearLoading } = useGetNearRiskCells(
-    position && isAuthenticated ? { lat: position.lat, lng: position.lng } : null,
+    position && isAuthenticated && shownTiers.length > 0
+      ? { lat: position.lat, lng: position.lng, tier: shownTiers.join(",") }
+      : null,
   );
-  const prompts = (nearData?.data?.items ?? []).filter((p) => !hidden.has(p.cell_key));
+  const prompts = useMemo(
+    () => (nearData?.data?.items ?? []).filter((p) => !hidden.has(p.cell_key)),
+    [nearData, hidden],
+  );
 
-  const selected = cells.find((c) => c.cell_key === selectedKey) ?? null;
+  const visibleCells = useMemo(
+    () => cells.filter((c) => (shownTiers as readonly string[]).includes(c.tier)),
+    [cells, shownTiers],
+  );
+  const selected = visibleCells.find((c) => c.cell_key === selectedKey) ?? null;
 
-  const squares = useMemo<FeatureCollection<Polygon, { key: string; answered: number }>>(
+  const squares = useMemo<FeatureCollection<Polygon, CellProperties>>(
     () => ({
       type: "FeatureCollection",
-      features: cells.map((c) => ({
+      features: visibleCells.map((c) => ({
         type: "Feature",
-        properties: { key: c.cell_key, answered: c.my_verdict ? 1 : 0 },
+        properties: propertiesOf(c),
         geometry: { type: "Polygon", coordinates: [squareOf(c, sizeM)] },
       })),
     }),
-    [cells, sizeM],
+    [visibleCells, sizeM],
   );
 
-  const points = useMemo<FeatureCollection<Point, { key: string; answered: number }>>(
+  const points = useMemo<FeatureCollection<Point, CellProperties>>(
     () => ({
       type: "FeatureCollection",
-      features: cells.map((c) => ({
+      features: visibleCells.map((c) => ({
         type: "Feature",
-        properties: { key: c.cell_key, answered: c.my_verdict ? 1 : 0 },
+        properties: propertiesOf(c),
         geometry: { type: "Point", coordinates: [c.longitude, c.latitude] },
       })),
     }),
-    [cells],
+    [visibleCells],
   );
+
+  const isListed = (cellKey: string) => prompts.some((p) => p.cell_key === cellKey);
+
+  const showOnMap = (cellKey: string) => {
+    const cell = prompts.find((p) => p.cell_key === cellKey);
+    if (!cell) return;
+    setSelectedKey(cellKey);
+    // On a phone the map is above the list.
+    mapBoxRef.current?.scrollIntoView({ behavior: "smooth", block: "nearest" });
+    const map = mapRef.current;
+    map?.flyTo({ center: [cell.longitude, cell.latitude], zoom: Math.max(map.getZoom(), 15), duration: 600 });
+  };
 
   const hide = (cellKey: string) => {
     setHidden((s) => new Set(s).add(cellKey));
@@ -190,10 +241,13 @@ export default function RiskMapPage() {
     }
     const key = feature?.properties?.key;
     setSelectedKey(typeof key === "string" ? key : null);
+    if (typeof key === "string" && isListed(key)) {
+      document.getElementById(nearCardId(key))?.scrollIntoView({ behavior: "smooth", block: "nearest" });
+    }
   };
 
   return (
-    <div className="mx-auto grid w-full max-w-7xl gap-4 lg:grid-cols-[minmax(0,1fr)_340px] lg:grid-rows-[auto_1fr]">
+    <div className="mx-auto grid w-full max-w-7xl gap-4 lg:h-[calc(100dvh-6.5rem)] lg:min-h-[480px] lg:grid-cols-[minmax(0,1fr)_340px] lg:grid-rows-[auto_minmax(0,1fr)]">
       <section className={cn(sectionCardClass, "flex flex-col gap-4 lg:col-start-2")}>
         <h2 className="sr-only">{t("Trash risk map")}</h2>
         <div className="flex items-center gap-3">
@@ -213,7 +267,7 @@ export default function RiskMapPage() {
           )}
           <InfoTooltip
             iconClassName="size-5"
-            content={t("These are the areas where trash is most likely to pile up. Help by checking the ones near you.")}
+            content={`${t("These are the areas where trash is most likely to pile up. Help by checking the ones near you.")} ${t("Each square is {{size}} m wide.", { size: sizeM })}`}
           />
         </div>
         {locateError ? (
@@ -221,7 +275,36 @@ export default function RiskMapPage() {
             {locateError}
           </p>
         ) : null}
-        <ul className="flex flex-col gap-2.5 border-t border-[rgba(136,122,71,0.2)] pt-4 text-sm text-foreground-secondary">
+        <div
+          role="group"
+          aria-label={t("Filter by risk level")}
+          className="-mx-2 -mb-2 flex flex-col gap-1 border-t border-[rgba(136,122,71,0.2)] pt-3"
+        >
+          {MAP_TIERS.map((tier) => {
+            const shown = shownTiers.includes(tier);
+            const { color, opacity } = TIER_PAINT[tier];
+            const Eye = shown ? TbEye : TbEyeOff;
+            return (
+              <button
+                key={tier}
+                type="button"
+                aria-pressed={shown}
+                onClick={() => toggleTier(tier)}
+                className={cn(
+                  "flex cursor-pointer items-center gap-3 rounded-md px-2 py-1.5 text-left text-sm hover:bg-[rgba(136,122,71,0.08)]",
+                  shown ? "text-foreground" : "text-foreground-tertiary",
+                )}
+              >
+                <span aria-hidden className="relative size-5 shrink-0 border" style={{ borderColor: color }}>
+                  {shown ? <span className="absolute inset-0" style={{ backgroundColor: color, opacity }} /> : null}
+                </span>
+                <span className="flex-1">{t(RISK_TIER_TAG[tier].label)}</span>
+                <Eye aria-hidden className="size-4 shrink-0 text-foreground-secondary" />
+              </button>
+            );
+          })}
+        </div>
+        <ul className="flex flex-col gap-2.5 text-sm text-foreground-secondary">
           <li className="flex items-center gap-3">
             <span
               aria-hidden
@@ -236,14 +319,6 @@ export default function RiskMapPage() {
             <span
               aria-hidden
               className="size-5 shrink-0 border"
-              style={{ borderColor: COLOR_HIGH, backgroundColor: `${COLOR_HIGH}33` }}
-            />
-            {t("High-risk area, {{size}} m wide", { size: sizeM })}
-          </li>
-          <li className="flex items-center gap-3">
-            <span
-              aria-hidden
-              className="size-5 shrink-0 border"
               style={{ borderColor: COLOR_ANSWERED, backgroundColor: `${COLOR_ANSWERED}33` }}
             />
             {t("Area you already answered")}
@@ -251,7 +326,10 @@ export default function RiskMapPage() {
         </ul>
       </section>
 
-      <div className="relative h-[65dvh] min-h-[420px] overflow-hidden rounded-xl border border-[rgba(136,122,71,0.4)] shadow-sm lg:col-start-1 lg:row-span-2 lg:row-start-1 lg:h-[calc(100dvh-6.5rem)]">
+      <div
+        ref={mapBoxRef}
+        className="relative h-[65dvh] min-h-[420px] overflow-hidden rounded-xl border border-[rgba(136,122,71,0.4)] shadow-sm lg:col-start-1 lg:row-span-2 lg:row-start-1 lg:h-full"
+      >
         <MapGL
           ref={mapRef}
           mapStyle={GOONG_STYLE_URL ?? OSM_STYLE}
@@ -271,15 +349,16 @@ export default function RiskMapPage() {
             cluster
             clusterMaxZoom={SQUARE_MIN_ZOOM - 1}
             clusterRadius={60}
+            clusterProperties={CLUSTER_PROPERTIES}
           >
             <Layer
               id={LAYER_CLUSTERS}
               type="circle"
               filter={["has", "point_count"]}
               paint={{
-                "circle-color": COLOR_HIGH,
+                "circle-color": byCluster(COLOR_HIGH, COLOR_MEDIUM),
                 "circle-opacity": 0.9,
-                "circle-radius": ["step", ["get", "point_count"], 11, 10, 14, 30, 18],
+                "circle-radius": ["step", ["get", "point_count"], 11, 10, 14, 30, 18, 100, 22],
                 "circle-stroke-width": 2,
                 "circle-stroke-color": "#ffffff",
               }}
@@ -294,7 +373,7 @@ export default function RiskMapPage() {
                 "text-size": 12,
                 "text-allow-overlap": true,
               }}
-              paint={{ "text-color": "#ffffff" }}
+              paint={{ "text-color": byCluster("#ffffff", COLOR_ON_MEDIUM) }}
             />
             <Layer
               id={LAYER_POINTS}
@@ -316,7 +395,14 @@ export default function RiskMapPage() {
               minzoom={SQUARE_MIN_ZOOM}
               paint={{
                 "fill-color": CELL_COLOR,
-                "fill-opacity": ["case", ["==", ["get", "key"], selectedKey ?? ""], 0.4, 0.2],
+                "fill-opacity": [
+                  "case",
+                  ["==", ["get", "key"], selectedKey ?? ""],
+                  0.75,
+                  ["==", ["get", "tier"], "high"],
+                  TIER_PAINT.high.opacity,
+                  TIER_PAINT.medium.opacity,
+                ],
               }}
             />
             <Layer
@@ -347,12 +433,13 @@ export default function RiskMapPage() {
           </div>
         ) : null}
 
-        {selected && run?.version ? (
+        {/* A listed cell already has its card beside the map. */}
+        {selected && run?.version && !isListed(selected.cell_key) ? (
           <div className="absolute inset-x-3 top-3 sm:left-auto sm:w-80">
             <RiskPromptCard
               key={selected.cell_key}
               cell={{ ...selected, version: run.version }}
-              highRisk
+              tier={selected.tier}
               distanceM={position ? haversineMeters(position, { lat: selected.latitude, lng: selected.longitude }) : null}
               observer={position}
               onDone={hide}
@@ -367,12 +454,23 @@ export default function RiskMapPage() {
       </div>
 
       {isAuthenticated && position ? (
-        <div className="flex flex-col gap-4 lg:col-start-2">
+        // Beside the map the list scrolls inside its column; the bottom padding clears the chat button.
+        <div className="flex flex-col gap-4 scrollbar-hide lg:col-start-2 lg:overflow-y-auto lg:pb-14">
           {!nearLoading && prompts.length === 0 ? (
             <p className="text-sm text-foreground-secondary">{t("Nothing to check near you right now")}</p>
           ) : null}
           {prompts.map((p) => (
-            <RiskPromptCard key={p.cell_key} cell={p} distanceM={p.distance_m} observer={position} onDone={hide} />
+            <div key={p.cell_key} id={nearCardId(p.cell_key)} className="scroll-my-1">
+              <RiskPromptCard
+                cell={p}
+                tier={p.tier}
+                distanceM={p.distance_m}
+                observer={position}
+                onDone={hide}
+                onShow={showOnMap}
+                selected={p.cell_key === selectedKey}
+              />
+            </div>
           ))}
         </div>
       ) : null}
