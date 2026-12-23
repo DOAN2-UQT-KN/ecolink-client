@@ -18,6 +18,10 @@ export interface IGetReportsRequest {
   limit?: number;
   /** Admin only (specs/008): moderation queue filter, sorted by risk; the server ignores it for others. */
   moderation?: "REVIEW" | "REJECT";
+  /** Admin only: narrow to one area (specs/028). */
+  area_id?: string;
+  area_view?: string;
+  month?: string;
 }
 
 export type IGetReportsResponse = IPaginationResponse<IIncident[], "reports">;

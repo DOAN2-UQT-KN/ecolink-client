@@ -1,15 +1,20 @@
 import type { IAreaOrganization, ICreateSupportRequestRequest } from "@/apis/area/models/area";
 
 export interface SupportFormValues {
-  organization_ids: string[];
+  /** With what the confirmation shows: it also lists ticks made on other pages. */
+  organizations: Pick<IAreaOrganization, "id" | "name" | "logo_url" | "contact_email">[];
   note: string;
 }
 
 export const SUPPORT_NOTE_MAX = 500;
+export const SUPPORT_SEND_MAX = 100;
 
 export const canBeAsked = (organization: IAreaOrganization) => !organization.next_allowed_at;
 
-/** Drops ids that stopped being selectable since they were ticked, and an empty note. */
+/** Ticks of every page, without the rows now shown that stopped being selectable. */
+export const stillSelected = (values: SupportFormValues["organizations"], organizations: IAreaOrganization[]) =>
+  values.filter((selected) => !organizations.some((item) => item.id === selected.id && !canBeAsked(item)));
+
 export function toSupportRequest(
   areaId: string,
   values: SupportFormValues,
@@ -18,9 +23,7 @@ export function toSupportRequest(
   const note = values.note.trim();
   return {
     areaId,
-    organization_ids: organizations
-      .filter((item) => canBeAsked(item) && values.organization_ids.includes(item.id))
-      .map((item) => item.id),
+    organization_ids: stillSelected(values.organizations, organizations).map((item) => item.id),
     ...(note ? { note } : {}),
   };
 }

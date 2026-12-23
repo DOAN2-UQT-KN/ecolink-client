@@ -14,6 +14,7 @@ import type { IGetReportsRequest } from "@/apis/incident/models/getReport";
 import type { IIncident, SortBy } from "@/apis/incident/models/incident";
 import { SortOrder } from "@/apis/incident/models/incident";
 import useGetParam from "@/hooks/useGetParam";
+import { NO_AREA_FILTER, useAreaListFilter, type AreaListFilter } from "@/components/admin/shared/useAreaListFilter";
 
 export type IncidentFormFilterValues = {
   search: string;
@@ -33,6 +34,11 @@ type IncidentContextType = {
   incidents: IIncident[];
   total: number;
   loading: boolean;
+  areaFilter?: AreaListFilter;
+  /** A list narrowed to an area that the server refused or could not give. */
+  areaError: boolean;
+  onRetry: () => void;
+  onRemoveAreaFilter: () => void;
   onFilterChange: (next: Partial<IncidentFormFilterValues>) => void;
   onResetFilters: () => void;
   onPageChange: (nextPage: number) => void;
@@ -61,6 +67,11 @@ function statusParams(status: string): { status?: string; moderation?: string } 
   const moderation = moderationOf(status);
   if (moderation) return { status: undefined, moderation };
   return { status: status === "all" ? undefined : status, moderation: undefined };
+}
+
+/** Whether a Status value still makes sense beside an area view. */
+export function canReviewIn(areaFilter: AreaListFilter, status: string): boolean {
+  return moderationOf(status) === "REVIEW" && ["awaiting", "unhandled"].includes(areaFilter.area_view ?? "");
 }
 
 function parseSortBy(value: string | undefined): SortBy {
@@ -161,22 +172,36 @@ export function IncidentProvider({ children }: { children: React.ReactNode }) {
     [pathname, router],
   );
 
+  const areaFilter = useAreaListFilter();
+  // The area view fixes which statuses are listed; only the review queue narrows it without contradicting.
+  const appliedFilters = useMemo(
+    () => (!areaFilter || canReviewIn(areaFilter, filters.status) ? filters : { ...filters, status: "all" }),
+    [areaFilter, filters],
+  );
+
   const request: IGetReportsRequest = useMemo(() => {
-    const base = { page: pagination.current, limit: pagination.pageSize, search: filters.search.trim() || undefined };
-    const moderation = moderationOf(filters.status);
+    const base = {
+      page: pagination.current,
+      limit: pagination.pageSize,
+      search: appliedFilters.search.trim() || undefined,
+      ...areaFilter,
+    };
+    const moderation = moderationOf(appliedFilters.status);
     // The server sorts the moderation filters by risk; status and sort do not apply.
     if (moderation) return { ...base, moderation };
     return {
       ...base,
-      sort_by: filters.sortBy,
-      sort_order: filters.sortOrder,
-      status: filters.status === "all" ? undefined : Number(filters.status),
+      sort_by: appliedFilters.sortBy,
+      sort_order: appliedFilters.sortOrder,
+      status: appliedFilters.status === "all" ? undefined : Number(appliedFilters.status),
     };
   },
-    [filters.search, filters.sortBy, filters.sortOrder, filters.status, pagination],
+    [areaFilter, appliedFilters, pagination],
   );
 
-  const { data, isLoading } = useGetIncidents(request);
+  const { data, isLoading, isError, refetch } = useGetIncidents(request);
+  const areaError = Boolean(areaFilter) && isError;
+  const onRetry = useCallback(() => void refetch(), [refetch]);
 
   const incidents = data?.data?.reports ?? [];
   const total = data?.data?.total ?? 0;
@@ -216,7 +241,13 @@ export function IncidentProvider({ children }: { children: React.ReactNode }) {
       sort_by: undefined,
       sort_order: undefined,
       page: undefined,
+      ...NO_AREA_FILTER,
     });
+  }, [setParams]);
+
+  const onRemoveAreaFilter = useCallback(() => {
+    setPagination((prev) => ({ ...prev, current: 1 }));
+    setParams({ ...NO_AREA_FILTER, status: undefined, moderation: undefined, page: undefined });
   }, [setParams]);
 
   const onPageChange = useCallback(
@@ -238,7 +269,11 @@ export function IncidentProvider({ children }: { children: React.ReactNode }) {
 
   const value = useMemo(
     () => ({
-      filters,
+      filters: appliedFilters,
+      areaFilter,
+      onRemoveAreaFilter,
+      areaError,
+      onRetry,
       pagination,
       incidents,
       total,
@@ -249,11 +284,15 @@ export function IncidentProvider({ children }: { children: React.ReactNode }) {
       onPageSizeChange,
     }),
     [
-      filters,
+      appliedFilters,
+      areaFilter,
+      onRemoveAreaFilter,
       pagination,
       incidents,
       total,
       isLoading,
+      areaError,
+      onRetry,
       onFilterChange,
       onResetFilters,
       onPageChange,

@@ -17,6 +17,8 @@ export interface IGridCell {
   last_report_at: string | null;
   cleanup_count: number;
   last_cleaned_at: string | null;
+  /** Given by the list, not by the detail endpoint; null outside all areas. */
+  area?: { id: number; name: string } | null;
 }
 
 export interface IGetGridCellsRequest {
@@ -26,6 +28,7 @@ export interface IGetGridCellsRequest {
   min_reports?: number;
   max_reports?: number;
   only_cleaned?: boolean;
+  area_id?: number;
 }
 
 export type IGetGridCellsResponse = IBaseResponse<{

@@ -1,8 +1,9 @@
+import { ExternalLink } from "lucide-react";
 import { useTranslation } from "react-i18next";
 
 import { useGetAreaCleanups } from "@/apis/area/getAreaCleanups";
 import { useGetAreaHistory } from "@/apis/area/getAreaHistory";
-import type { AreaHistoryPeriod, IAreaCleanup } from "@/apis/area/models/area";
+import type { AreaHistoryPeriod, IArea, IAreaCleanup } from "@/apis/area/models/area";
 import { DataTable, type DataTableColumn } from "@/components/admin/shared/DataTable";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
@@ -10,10 +11,21 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Skeleton } from "@/components/ui/skeleton";
 import { Table, TableBody, TableCaption, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { AREA_CLEANUP_OUTCOME_LABELS, AREA_HISTORY_PERIODS } from "@/constants/area";
+import dynamic from "@/libs/dynamic";
 import { Link, usePathname, useRouter, useSearchParams } from "@/libs/router";
 import { formattedDate } from "@/utils/formattedDate";
 
-export function HistoryTab({ areaId }: { areaId: string }) {
+import { AreaNowCharts } from "./AreaNowCharts";
+import { NEW_TAB } from "./areaLinks";
+import { HistoryChart } from "./HistoryChart";
+
+// The map library is only fetched when this tab is shown.
+const AreaMap = dynamic(() => import("./AreaMap"), {
+  loading: () => <Skeleton className="h-[440px] w-full bg-muted" />,
+});
+
+export function HistoryTab({ area }: { area: IArea }) {
+  const areaId = String(area.id);
   const { t, i18n } = useTranslation();
   const router = useRouter();
   const pathname = usePathname();
@@ -40,10 +52,14 @@ export function HistoryTab({ areaId }: { areaId: string }) {
 
   return (
     <div className="space-y-6">
+      <AreaNowCharts area={area} />
+
+      <AreaMap key={area.id} areaId={areaId} />
+
       <div className="flex flex-wrap items-center gap-2">
         <Label htmlFor="history-period">{t("Period")}</Label>
         <Select value={String(months)} onValueChange={setMonths}>
-          <SelectTrigger id="history-period" className="w-48 bg-card">
+          <SelectTrigger id="history-period" className="!h-10 w-48 !border !border-input bg-card">
             <SelectValue />
           </SelectTrigger>
           <SelectContent>
@@ -58,7 +74,7 @@ export function HistoryTab({ areaId }: { areaId: string }) {
 
       {history.isLoading ? (
         <div className="space-y-3" aria-busy="true">
-          <Skeleton className="h-64 w-full bg-muted" />
+          <Skeleton className="h-80 w-full bg-muted" />
           <Skeleton className="h-32 w-full bg-muted" />
         </div>
       ) : history.error || !data ? (
@@ -74,26 +90,26 @@ export function HistoryTab({ areaId }: { areaId: string }) {
         </p>
       ) : (
         <>
-          <div className="rounded-md border border-border bg-card p-2">
+          <HistoryChart areaId={area.id} months={data.months} />
+          {/* The same figures for screen readers. */}
+          <div className="sr-only">
             <Table>
               <TableCaption>{t("Verified reports and cleanups per month")}</TableCaption>
               <TableHeader>
                 <TableRow>
-                  <TableHead scope="col">{t("Month")}</TableHead>
-                  <TableHead scope="col" className="whitespace-normal">
-                    {t("Verified reports")}
-                  </TableHead>
-                  <TableHead scope="col">{t("Cleanups")}</TableHead>
+                  {[t("Month"), t("Verified reports"), t("Cleanups_area")].map((title) => (
+                    <TableHead key={title} scope="col">
+                      {title}
+                    </TableHead>
+                  ))}
                 </TableRow>
               </TableHeader>
               <TableBody>
                 {data.months.map((row) => (
                   <TableRow key={row.month}>
-                    <TableHead scope="row" className="font-normal whitespace-normal">
-                      {monthName(row.month)}
-                    </TableHead>
-                    <TableCell className="tabular-nums">{row.report_count}</TableCell>
-                    <TableCell className="tabular-nums">{row.cleanup_count}</TableCell>
+                    <TableHead scope="row">{monthName(row.month)}</TableHead>
+                    <TableCell>{row.report_count}</TableCell>
+                    <TableCell>{row.cleanup_count}</TableCell>
                   </TableRow>
                 ))}
               </TableBody>
@@ -108,13 +124,11 @@ export function HistoryTab({ areaId }: { areaId: string }) {
 
 function Cleanups({ areaId, months }: { areaId: string; months: AreaHistoryPeriod }) {
   const { t } = useTranslation();
-  const router = useRouter();
   const { data, isLoading, error, refetch, hasNextPage, fetchNextPage, isFetchingNextPage, isFetchNextPageError } =
     useGetAreaCleanups(areaId, months);
   const items = data?.pages.flatMap((page) => page.data?.items ?? []) ?? [];
 
   const columns: DataTableColumn<IAreaCleanup>[] = [
-    { key: "date", title: t("Cleaned at"), render: (_value, item) => formattedDate(item.cleaned_at, true) },
     {
       key: "campaign",
       title: t("Campaign"),
@@ -122,18 +136,32 @@ function Cleanups({ areaId, months }: { areaId: string; months: AreaHistoryPerio
       render: (_value, item) => (
         <Link
           href={`/campaigns/${item.campaign_id}`}
+          {...NEW_TAB}
           className="font-medium underline-offset-4 hover:underline"
           onClick={(event) => event.stopPropagation()}
         >
           {item.campaign_title || t("Untitled campaign")}
+          <ExternalLink className="ml-1.5 inline size-3.5 align-text-top text-muted-foreground" aria-hidden="true" />
+          <span className="sr-only">, {t("opens in a new tab")}</span>
         </Link>
       ),
     },
-    { key: "outcome", title: t("Outcome"), render: (_value, item) => t(AREA_CLEANUP_OUTCOME_LABELS[item.outcome]) },
+    {
+      key: "date",
+      title: t("Cleaned at"),
+      className: "text-center tabular-nums md:w-44",
+      render: (_value, item) => formattedDate(item.cleaned_at, true),
+    },
+    {
+      key: "outcome",
+      title: t("Outcome"),
+      className: "text-center md:w-40",
+      render: (_value, item) => t(AREA_CLEANUP_OUTCOME_LABELS[item.outcome]),
+    },
     {
       key: "reports",
       title: t("Reports covered"),
-      className: "tabular-nums",
+      className: "text-center tabular-nums md:w-36",
       render: (_value, item) => item.report_count,
     },
   ];
@@ -154,7 +182,7 @@ function Cleanups({ areaId, months }: { areaId: string; months: AreaHistoryPerio
         error={error && !isFetchNextPageError ? t("Could not load cleanups.") : null}
         onRetry={() => void refetch()}
         emptyTitle={t("No cleanup was recorded in this period.")}
-        onRowClick={(item) => router.push(`/campaigns/${item.campaign_id}`)}
+        onRowClick={(item) => window.open(`/campaigns/${item.campaign_id}`, "_blank", "noopener,noreferrer")}
       />
       {isFetchNextPageError && (
         <p role="alert" className="text-sm text-destructive">

@@ -87,7 +87,7 @@ const GeneralInformationCell = memo(function GeneralInformationCell({
 export const DataTable = memo(function DataTable() {
   const { t } = useTranslation();
   const { title: localizedTitle } = useLocalizedDisplay();
-  const { campaigns, loading, pagination, total, onPageChange, onPageSizeChange } =
+  const { campaigns, loading, pagination, total, onPageChange, onPageSizeChange, areaError, onRetry } =
     useCampaignContext();
   const [previewId, setPreviewId] = useState<string | null>(null);
   const { theme } = useAdminLayout();
@@ -223,6 +223,8 @@ export const DataTable = memo(function DataTable() {
         data={campaigns}
         loading={loading}
         rowKey="id"
+        error={areaError ? t('Could not load this area list. Remove the area filter above to see the full list.') : null}
+        onRetry={onRetry}
         emptyTitle={t('No campaigns found')}
         emptyDescription={t('No campaigns available for the current filters.')}
         pagination={{

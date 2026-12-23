@@ -14,7 +14,8 @@ import {
 import { useDebounce } from "@/hooks/useDebounce";
 import { STATUS } from "@/constants/status";
 import { InfoTooltip } from "@/components/ui/InfoTooltip";
-import { MODERATION_STATUS_PREFIX, moderationOf, useIncidentContext } from "../_context/IncidentContext";
+import { AreaFilterChip } from "@/components/admin/shared/AreaFilterChip";
+import { canReviewIn, MODERATION_STATUS_PREFIX, moderationOf, useIncidentContext } from "../_context/IncidentContext";
 
 type FormFieldConfig = {
   key: string;
@@ -25,7 +26,7 @@ type FormFieldConfig = {
 
 export function FormFilter() {
   const { t } = useTranslation();
-  const { filters, onFilterChange } = useIncidentContext();
+  const { filters, onFilterChange, areaFilter, onRemoveAreaFilter } = useIncidentContext();
   const values = filters;
   const [searchInput, setSearchInput] = useState(values.search);
   const debouncedSearch = useDebounce(searchInput, 500);
@@ -52,6 +53,9 @@ export function FormFilter() {
       { label: t("Completed"), value: String(STATUS.COMPLETED) },
       { label: t("Banned"), value: String(STATUS.INACTIVE) },
     ];
+    const shownOptions = areaFilter
+      ? statusOptions.filter((option) => option.value === "all" || canReviewIn(areaFilter, option.value))
+      : statusOptions;
 
     return [
       {
@@ -72,9 +76,14 @@ export function FormFilter() {
       {
         key: "status",
         label: t("Status"),
-        hint: moderationOf(values.status) ? t("Sorted by risk score, highest first") : undefined,
+        hint: moderationOf(values.status)
+          ? t("Sorted by risk score, highest first")
+          : areaFilter
+            ? t("Set by the area filter")
+            : undefined,
         render: () => (
           <Select
+            disabled={shownOptions.length === 1}
             value={values.status}
             onValueChange={(value) => onFilterChange({ status: value })}
           >
@@ -82,7 +91,7 @@ export function FormFilter() {
               <SelectValue placeholder={t("Select status")} />
             </SelectTrigger>
             <SelectContent>
-              {statusOptions.map((item) => (
+              {shownOptions.map((item) => (
                 <SelectItem key={item.value} value={item.value}>
                   {item.label}
                 </SelectItem>
@@ -92,7 +101,7 @@ export function FormFilter() {
         ),
       },
     ];
-  }, [onFilterChange, searchInput, t, values.status]);
+  }, [areaFilter, onFilterChange, searchInput, t, values.status]);
 
   return (
     <div className="space-y-4 rounded-[10px] border border-border bg-card p-4">
@@ -107,6 +116,7 @@ export function FormFilter() {
           </Field>
         ))}
       </div>
+      {areaFilter && <AreaFilterChip filter={areaFilter} onRemove={onRemoveAreaFilter} />}
     </div>
   );
 }

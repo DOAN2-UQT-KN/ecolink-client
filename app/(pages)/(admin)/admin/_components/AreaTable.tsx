@@ -9,14 +9,11 @@ import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { AREA_RISK_LABELS, AREA_SUGGESTION_LABELS } from "@/constants/area";
 import { Link, usePathname, useRouter, useSearchParams } from "@/libs/router";
+import { fold } from "@/utils/foldText";
 
 import { AreaRiskPill, AreaSuggestionLink } from "./AreaSummary";
 
 type Row = IArea | (IAreaCounts & { id: "outside" });
-
-/** Ignores case and Vietnamese diacritics (đ = d). */
-const fold = (value: string) =>
-  value.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase().replace(/đ/g, "d").trim();
 
 interface AreaTableProps {
   areas: IArea[];
@@ -96,12 +93,12 @@ export function AreaTable({ areas, outside, loading, error, onRetry }: AreaTable
       key: "name",
       title: t("Area"),
       sticky: "left",
-      className: "min-w-36 max-w-44 whitespace-normal sm:max-w-none",
+      className: "min-w-36 max-w-44 whitespace-normal sm:max-w-none md:w-[28%]",
       render: (_value, row) =>
         row.id === "outside" ? (
           <span className="text-muted-foreground">{t("Outside listed areas")}</span>
         ) : (
-          <Link href={`/admin/areas/${row.id}`} className="font-medium underline-offset-4 hover:underline">
+          <Link href={`/admin/areas/${row.id}`} className="rounded-sm font-medium underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-ring">
             {row.name}
           </Link>
         ),
@@ -109,28 +106,36 @@ export function AreaTable({ areas, outside, loading, error, onRetry }: AreaTable
     {
       key: "risk",
       title: t("Forecast risk"),
+      className: "text-center md:w-40",
       render: (_value, row) => (row.id === "outside" ? null : <AreaRiskPill level={row.risk_level} />),
     },
     {
       key: "unhandled",
       title: t("Unhandled reports"),
+      className: "text-center tabular-nums md:w-60",
       render: (_value, row) => (
-        <div className="tabular-nums">
-          <p className="font-semibold">{row.unhandled_count}</p>
-          <p className="text-xs text-muted-foreground">
-            {t("{{awaiting}} awaiting moderation, {{approved}} approved", {
-              awaiting: row.awaiting_moderation_count,
-              approved: row.approved_report_count,
-            })}
-          </p>
-        </div>
+        <>
+          <p className={row.unhandled_count ? "font-semibold" : "text-muted-foreground"}>{row.unhandled_count}</p>
+          {row.unhandled_count > 0 && (
+            <p className="text-xs text-muted-foreground">
+              {t("{{awaiting}} awaiting moderation, {{approved}} approved", {
+                awaiting: row.awaiting_moderation_count,
+                approved: row.approved_report_count,
+              })}
+            </p>
+          )}
+        </>
       ),
     },
     {
       key: "campaigns",
       title: t("Upcoming campaigns"),
-      className: "tabular-nums",
-      render: (_value, row) => row.upcoming_campaign_count,
+      className: "text-center tabular-nums md:w-44",
+      render: (_value, row) => (
+        <span className={row.upcoming_campaign_count ? "font-semibold" : "text-muted-foreground"}>
+          {row.upcoming_campaign_count}
+        </span>
+      ),
     },
     {
       key: "suggestion",
@@ -186,6 +191,9 @@ export function AreaTable({ areas, outside, loading, error, onRetry }: AreaTable
         columns={columns}
         data={rows}
         rowKey="id"
+        stickyHeader
+        // The header can only stick inside the element that scrolls, so from md up the table scrolls itself.
+        className="md:[&_[data-slot=table-container]]:max-h-[calc(100dvh-8rem)] [&_[data-slot=table-container]]:scroll-pt-10 [&_thead]:z-20"
         loading={loading}
         error={error}
         onRetry={onRetry}

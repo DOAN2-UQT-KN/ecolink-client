@@ -53,7 +53,7 @@ function toUserLabel(userId?: string | null) {
 
 export function DataTable() {
   const { t } = useTranslation();
-  const { incidents, loading, pagination, total, filters, onPageChange, onPageSizeChange } =
+  const { incidents, loading, pagination, total, filters, onPageChange, onPageSizeChange, areaError, onRetry } =
     useIncidentContext();
   const moderation = moderationOf(filters.status);
   const { theme } = useAdminLayout();
@@ -372,6 +372,8 @@ export function DataTable() {
       data={incidents}
       loading={loading}
       rowKey="id"
+      error={areaError ? t('Could not load this area list. Remove the area filter above to see the full list.') : null}
+      onRetry={onRetry}
       emptyTitle={t('No incidents found')}
       emptyDescription={t('No incidents available for the current filters.')}
       onRowClick={handleRowClick}

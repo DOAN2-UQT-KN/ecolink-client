@@ -6,6 +6,8 @@ import { DataTable, type DataTableColumn } from "@/components/admin/shared/DataT
 import { Button } from "@/components/ui/button";
 import { formattedDate } from "@/utils/formattedDate";
 
+import { OrganizationCell } from "./OrganizationCell";
+
 export function SupportHistory({ areaId }: { areaId: string }) {
   const { t } = useTranslation();
   const { data, isLoading, error, refetch, hasNextPage, fetchNextPage, isFetchingNextPage, isFetchNextPageError } =
@@ -13,25 +15,35 @@ export function SupportHistory({ areaId }: { areaId: string }) {
   const items = data?.pages.flatMap((page) => page.data?.items ?? []) ?? [];
 
   const columns: DataTableColumn<ISupportRequest>[] = [
-    { key: "date", title: t("Date"), render: (_value, item) => formattedDate(item.created_at, true) },
     {
       key: "organization",
       title: t("Organization"),
-      className: "min-w-36 whitespace-normal",
-      render: (_value, item) => item.organization_name,
+      className: "min-w-56 whitespace-normal md:w-[34%]",
+      render: (_value, item) => (
+        <OrganizationCell
+          name={item.organization_name}
+          logoUrl={item.organization_logo_url}
+          email={item.organization_contact_email}
+        />
+      ),
     },
-    { key: "sender", title: t("Sent by"), render: (_value, item) => item.sent_by_name ?? t("Name unavailable") },
+    {
+      key: "date",
+      title: t("Date"),
+      className: "text-center tabular-nums md:w-44",
+      render: (_value, item) => formattedDate(item.created_at, true),
+    },
+    {
+      key: "sender",
+      title: t("Sent by"),
+      className: "min-w-32 whitespace-normal [overflow-wrap:anywhere] md:w-[18%]",
+      render: (_value, item) => item.sent_by_name ?? t("Name unavailable"),
+    },
     {
       key: "note",
-      title: t("Request note"),
+      title: t("Description"),
       className: "min-w-48 whitespace-pre-wrap [overflow-wrap:anywhere]",
-      render: (_value, item) => item.note || t("No note"),
-    },
-    {
-      key: "approved",
-      title: t("Approved reports when sent"),
-      className: "tabular-nums",
-      render: (_value, item) => item.approved_report_count,
+      render: (_value, item) => item.note,
     },
   ];
 

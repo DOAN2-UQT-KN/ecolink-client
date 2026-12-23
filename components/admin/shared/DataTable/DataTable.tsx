@@ -22,6 +22,10 @@ import { useTranslation } from 'react-i18next';
 
 const DEFAULT_PAGE_SIZES = [10, 20, 50, 100];
 
+// A wide table scrolls sideways: the empty and error messages stay in the visible width, not the scrolled one.
+const STATE_MESSAGE_CLASS =
+  'sticky left-2 flex w-[calc(100cqw-1rem)] flex-col items-center justify-center gap-3 text-center whitespace-normal';
+
 function normalizeText(value: unknown) {
   return `${value ?? ''}`.toLowerCase().trim();
 }
@@ -368,7 +372,12 @@ export function DataTable<T>({
       <div className={cn('rounded-md border overflow-hidden border-border bg-card')}>
         <div
           ref={bodyContainerRef}
-          className={cn('w-full overflow-auto', virtualization?.enabled && 'max-h-[420px]')}
+          className={cn(
+            'w-full overflow-auto',
+            virtualization?.enabled && 'max-h-[420px]',
+            // Gives `100cqw` above; only without rows, so a table with data keeps its layout.
+            !loading && (error || sortedData.length === 0) && '@container',
+          )}
           style={virtualization?.enabled ? { height: virtualization.height ?? 420 } : undefined}
         >
           <Table>
@@ -397,7 +406,7 @@ export function DataTable<T>({
               ) : error ? (
                 <TableRow>
                   <TableCell colSpan={columns.length + (rowSelection ? 1 : 0)} className="h-56">
-                    <div className="flex flex-col items-center justify-center gap-3 text-center">
+                    <div className={STATE_MESSAGE_CLASS}>
                       <div className="rounded-full p-3 bg-destructive/10">
                         <AlertCircle className="h-6 w-6 text-destructive" />
                       </div>
@@ -418,7 +427,7 @@ export function DataTable<T>({
               ) : sortedData.length === 0 ? (
                 <TableRow>
                   <TableCell colSpan={columns.length + (rowSelection ? 1 : 0)} className="h-56">
-                    <div className="flex flex-col items-center justify-center gap-3 text-center">
+                    <div className={STATE_MESSAGE_CLASS}>
                       <div className="rounded-full p-3 bg-muted">
                         <Inbox className="h-6 w-6 text-muted-foreground" />
                       </div>

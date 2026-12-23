@@ -1,4 +1,4 @@
-import { Navigate, useLocation, useSearchParams } from "react-router-dom";
+import { Navigate, useLocation, useParams, useSearchParams } from "react-router-dom";
 
 /** Old `/admin/incidents` links (specs/008): same list, now at `/admin/reports`, query kept. */
 export function IncidentsRedirect() {
@@ -25,4 +25,16 @@ export function ModerationRedirect() {
       replace
     />
   );
+}
+
+/** The checks list moved to each area; only the effectiveness tab still has a city-wide page. */
+export function RiskSitesRedirect() {
+  const [params] = useSearchParams();
+  return <Navigate to={params.get("tab") === "effectiveness" ? "/admin?tab=effectiveness" : "/admin"} replace />;
+}
+
+/** A spot had its own page; it is now a dialog over the map tab. */
+export function GridCellRedirect() {
+  const { cellKey = "" } = useParams();
+  return <Navigate to={`/admin?${new URLSearchParams({ tab: "map", cell: cellKey })}`} replace />;
 }

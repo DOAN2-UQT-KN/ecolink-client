@@ -6,6 +6,15 @@ import { CAMPAIGN_STATUS } from '@/constants/campaignLifecycle';
 import type { IGetCampaignsRequest } from '@/apis/campaign/models/getCampaigns';
 import type { ICampaign } from '@/apis/campaign/models/campaign';
 import useGetParam from '@/hooks/useGetParam';
+import { NO_AREA_FILTER, useAreaListFilter, type AreaListFilter } from '@/components/admin/shared/useAreaListFilter';
+
+/** What an area counts as upcoming (server `CAMPAIGN_OPEN_STATUSES`). */
+export const AREA_UPCOMING_STATUSES: number[] = [
+  CAMPAIGN_STATUS.UPCOMING,
+  CAMPAIGN_STATUS.ACTIVE,
+  CAMPAIGN_STATUS.PENDING_COMPLETION,
+  CAMPAIGN_STATUS.LEGACY_IN_REVIEW,
+];
 
 export type FormFilterValues = {
   search: string;
@@ -26,6 +35,11 @@ type CampaignContextType = {
   campaigns: ICampaign[];
   total: number;
   loading: boolean;
+  areaFilter?: AreaListFilter;
+  /** A list narrowed to an area that the server refused or could not give. */
+  areaError: boolean;
+  onRetry: () => void;
+  onRemoveAreaFilter: () => void;
   onFilterChange: (next: Partial<FormFilterValues>) => void;
   onResetFilters: () => void;
   onPageChange: (nextPage: number) => void;
@@ -67,15 +81,22 @@ export function CampaignProvider({ children }: { children: React.ReactNode }) {
   const urlPage = useGetParam<number>('page', 'number', 1);
   const urlLimit = useGetParam<number>('limit', 'number', 10);
 
+  const areaFilter = useAreaListFilter();
+  // A status that is never "upcoming" would empty that list without saying why.
+  const status =
+    areaFilter?.area_view === 'upcoming' && !AREA_UPCOMING_STATUSES.includes(Number(urlStatus))
+      ? 'all'
+      : (urlStatus ?? 'all');
+
   const filters = useMemo<FormFilterValues>(
     () => ({
       search: urlSearch ?? '',
-      status: urlStatus ?? 'all',
+      status,
       organizationId: urlOrganizationId ?? '',
       sortBy: parseSortBy(urlSortBy),
       sortOrder: parseSortOrder(urlSortOrder),
     }),
-    [urlOrganizationId, urlSearch, urlSortBy, urlSortOrder, urlStatus],
+    [urlOrganizationId, urlSearch, urlSortBy, urlSortOrder, status],
   );
 
   const current = Math.max(1, urlPage ?? 1);
@@ -101,6 +122,7 @@ export function CampaignProvider({ children }: { children: React.ReactNode }) {
 
   // TanStack Query hashes the key, so this object needs no memo.
   const request: IGetCampaignsRequest = {
+    ...areaFilter,
     page: pagination.current,
     limit: pagination.pageSize,
     search: filters.search.trim() || undefined,
@@ -111,7 +133,9 @@ export function CampaignProvider({ children }: { children: React.ReactNode }) {
       Number(filters.status) === CAMPAIGN_STATUS.PENDING_REVIEW ? true : undefined,
   };
 
-  const { data, isLoading } = useGetCampaigns(request);
+  const { data, isLoading, isError, refetch } = useGetCampaigns(request);
+  const areaError = Boolean(areaFilter) && isError;
+  const onRetry = useCallback(() => void refetch(), [refetch]);
 
   const campaigns = data?.data?.campaigns ?? EMPTY_CAMPAIGNS;
   const total = data?.data?.total ?? 0;
@@ -139,7 +163,12 @@ export function CampaignProvider({ children }: { children: React.ReactNode }) {
       sort_by: undefined,
       sort_order: undefined,
       page: undefined,
+      ...NO_AREA_FILTER,
     });
+  }, [setParams]);
+
+  const onRemoveAreaFilter = useCallback(() => {
+    setParams({ ...NO_AREA_FILTER, status: undefined, page: undefined });
   }, [setParams]);
 
   const onPageChange = useCallback(
@@ -158,10 +187,14 @@ export function CampaignProvider({ children }: { children: React.ReactNode }) {
 
   const value = useMemo(
     () => ({
+      areaFilter,
+      onRemoveAreaFilter,
       filters,
       pagination,
       campaigns,
       total,
+      areaError,
+      onRetry,
       loading: isLoading,
       onFilterChange,
       onResetFilters,
@@ -169,11 +202,15 @@ export function CampaignProvider({ children }: { children: React.ReactNode }) {
       onPageSizeChange,
     }),
     [
+      areaFilter,
+      onRemoveAreaFilter,
       filters,
       pagination,
       campaigns,
       total,
       isLoading,
+      areaError,
+      onRetry,
       onFilterChange,
       onResetFilters,
       onPageChange,

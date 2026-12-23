@@ -27,6 +27,9 @@ type GridCellContextValue = {
   cells: IGridCell[];
   total: number;
   loading: boolean;
+  failed: boolean;
+  forbidden: boolean;
+  onRetry: () => void;
   onFilterChange: (patch: Partial<GridCellFilters>) => void;
   onResetFilters: () => void;
   onPageChange: (page: number) => void;
@@ -59,7 +62,10 @@ export function GridCellProvider({ children }: { children: React.ReactNode }) {
     [filters, pagination],
   );
 
-  const { data, isLoading } = useGetGridCells(request);
+  const { data, isLoading, error, refetch } = useGetGridCells(request);
+  const failed = Boolean(error);
+  const forbidden = error?.status === 403;
+  const onRetry = useCallback(() => void refetch(), [refetch]);
   const cells = data?.data?.items ?? [];
   const total = data?.data?.total ?? 0;
 
@@ -89,6 +95,9 @@ export function GridCellProvider({ children }: { children: React.ReactNode }) {
       cells,
       total,
       loading: isLoading,
+      failed,
+      forbidden,
+      onRetry,
       onFilterChange,
       onResetFilters,
       onPageChange,
@@ -100,6 +109,9 @@ export function GridCellProvider({ children }: { children: React.ReactNode }) {
       cells,
       total,
       isLoading,
+      failed,
+      forbidden,
+      onRetry,
       onFilterChange,
       onResetFilters,
       onPageChange,

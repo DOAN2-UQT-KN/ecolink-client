@@ -10,7 +10,7 @@ export interface SupportSendResult {
   error?: string;
 }
 
-/** What one send did; rendered inside the tab's live region. */
+/** What a send could not do; rendered inside the tab's live region. */
 export function SupportResult({ result }: { result: SupportSendResult }) {
   const { t } = useTranslation();
 
@@ -19,16 +19,6 @@ export function SupportResult({ result }: { result: SupportSendResult }) {
       {result.error && <p className="font-medium text-destructive">{result.error}</p>}
       {!result.error && !result.sent.length && (
         <p className="font-medium">{t("No support request was sent")}</p>
-      )}
-      {result.sent.length > 0 && (
-        <div>
-          <p className="font-medium">{t("Request sent to")}</p>
-          <ul className="list-disc pl-5">
-            {result.sent.map((name, index) => (
-              <li key={index}>{name}</li>
-            ))}
-          </ul>
-        </div>
       )}
       {result.skipped.length > 0 && (
         <div>

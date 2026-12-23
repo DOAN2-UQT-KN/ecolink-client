@@ -6,7 +6,6 @@ import MapGL, {
   Source,
   type MapLayerMouseEvent,
   type MapRef,
-  type StyleSpecification,
 } from "react-map-gl/maplibre";
 import type { FeatureCollection, Point, Polygon } from "geojson";
 import type { GeoJSONSource } from "maplibre-gl";
@@ -15,27 +14,17 @@ import "maplibre-gl/dist/maplibre-gl.css";
 import { useGetGridCells } from "@/apis/grid-cell/getGridCells";
 import type { IGridCell } from "@/apis/grid-cell/models/gridCell";
 import { Slider } from "@/components/ui/slider";
-import { GOONG_STYLE_URL } from "@/libs/goong";
+import { Link } from "@/libs/router";
 import { formattedDate } from "@/utils/formattedDate";
-import { GridCellDetailDialog } from "./GridCellDetailDialog";
-
-/** Without a Goong key (local dev) fall back to plain OpenStreetMap tiles. */
-const OSM_STYLE: StyleSpecification = {
-  version: 8,
-  glyphs: "https://demotiles.maplibre.org/font/{fontstack}/{range}.pbf",
-  sources: {
-    osm: {
-      type: "raster",
-      tiles: ["https://tile.openstreetmap.org/{z}/{x}/{y}.png"],
-      tileSize: 256,
-      attribution: "© OpenStreetMap contributors",
-    },
-  },
-  layers: [{ id: "osm", type: "raster", source: "osm" }],
-};
-
-// Font names must exist in the style's glyph server.
-const TEXT_FONT = GOONG_STYLE_URL ? ["Roboto Regular"] : ["Open Sans Regular"];
+import { useOpenCell } from "./GridCellDetailDialog";
+import {
+  hideBaseMapIcons,
+  LoadError,
+  MAP_STYLE,
+  squareOf,
+  TEXT_FONT,
+  useMapFailure,
+} from "./mapBase";
 
 const MAP_LIMIT = 500;
 
@@ -52,28 +41,13 @@ const LAYER_POINT_COUNT = "grid-cell-point-count";
 const LAYER_SQUARES = "grid-cell-square";
 const LAYER_SQUARES_LINE = "grid-cell-square-line";
 
-const M_PER_DEG_LAT = 111_320;
-
-function squareOf(cell: IGridCell): [number, number][] {
-  const half = cell.grid_size_m / 2;
-  const dLat = half / M_PER_DEG_LAT;
-  const dLng = half / (M_PER_DEG_LAT * Math.cos((cell.center_lat * Math.PI) / 180));
-  const { center_lng: x, center_lat: y } = cell;
-  return [
-    [x - dLng, y - dLat],
-    [x + dLng, y - dLat],
-    [x + dLng, y + dLat],
-    [x - dLng, y + dLat],
-    [x - dLng, y - dLat],
-  ];
-}
-
 export function GridCellMap() {
   const { t } = useTranslation();
   const mapRef = useRef<MapRef>(null);
   const fittedRef = useRef(false);
 
-  const { data, isLoading } = useGetGridCells({
+  const tiles = useMapFailure();
+  const { data, isLoading, error, refetch } = useGetGridCells({
     page: 1,
     limit: MAP_LIMIT,
     sort: "submitted",
@@ -87,7 +61,7 @@ export function GridCellMap() {
   const [range, setRange] = useState<[number, number] | null>(null);
   const [selectedKey, setSelectedKey] = useState<string | null>(null);
   const [mapReady, setMapReady] = useState(false);
-  const [detailKey, setDetailKey] = useState<string | null>(null);
+  const openCell = useOpenCell();
 
   const [lo, hi] = range ?? [1, maxCount];
   const clampedHi = Math.min(hi, maxCount);
@@ -124,7 +98,10 @@ export function GridCellMap() {
       features: visible.map((c) => ({
         type: "Feature",
         properties: { key: c.cell_key, count: c.submitted_count },
-        geometry: { type: "Polygon", coordinates: [squareOf(c)] },
+        geometry: {
+          type: "Polygon",
+          coordinates: [squareOf(c.center_lat, c.center_lng, c.grid_size_m)],
+        },
       })),
     }),
     [visible],
@@ -158,19 +135,15 @@ export function GridCellMap() {
     fittedRef.current = true;
   }, [cells, mapReady]);
 
-  // Hide the base map's own icons (shops, banks, stations...) so only our cells stand out.
-  // Text-only labels such as street names stay.
   const handleLoad = () => {
-    const map = mapRef.current?.getMap();
-    if (map) {
-      for (const layer of map.getStyle().layers ?? []) {
-        if (layer.type !== "symbol" || layer.id.startsWith("grid-cell")) continue;
-        if (map.getLayoutProperty(layer.id, "icon-image") !== undefined) {
-          map.setLayoutProperty(layer.id, "visibility", "none");
-        }
-      }
-    }
+    hideBaseMapIcons(mapRef.current, "grid-cell");
     setMapReady(true);
+  };
+
+  const retryTiles = () => {
+    fittedRef.current = false;
+    setMapReady(false);
+    tiles.retry();
   };
 
   const handleClick = (e: MapLayerMouseEvent) => {
@@ -196,32 +169,44 @@ export function GridCellMap() {
 
   return (
     <div className="space-y-3">
-      <div className="rounded-[10px] border border-border bg-card p-4">
-        <div className="mb-3 flex items-center justify-between text-sm">
-          <span className="font-medium text-foreground-secondary">
-            {t("Reports per cell")}
-          </span>
-          <span className="tabular-nums">
-            {lo} – {clampedHi}
-            <span className="ml-3 text-foreground-secondary">
-              {t("{{count}} cells shown", { count: visible.length })}
+      {error ? (
+        <LoadError message={t("Could not load reported spots.")} status={error.status} onRetry={() => void refetch()} />
+      ) : null}
+      {tiles.failed ? (
+        <LoadError message={t("The background map did not load completely.")} onRetry={retryTiles} />
+      ) : null}
+
+      {/* Nothing to filter when the spots could not be read. */}
+      {error ? null : (
+        <div className="rounded-[10px] border border-border bg-card p-4">
+          <div className="mb-3 flex items-center justify-between text-sm">
+            <span className="font-medium text-muted-foreground">
+              {t("Reports per spot")}
             </span>
-          </span>
+            <span className="tabular-nums">
+              {lo} – {clampedHi}
+              <span className="ml-3 text-muted-foreground">
+                {t("{{count}} spots shown", { count: visible.length })}
+              </span>
+            </span>
+          </div>
+          <Slider
+            min={1}
+            max={Math.max(maxCount, 2)}
+            step={1}
+            value={[lo, clampedHi]}
+            onValueChange={(v) => setRange([v[0], v[1]])}
+            disabled={cells.length === 0}
+          />
         </div>
-        <Slider
-          min={1}
-          max={Math.max(maxCount, 2)}
-          step={1}
-          value={[lo, clampedHi]}
-          onValueChange={(v) => setRange([v[0], v[1]])}
-          disabled={cells.length === 0}
-        />
-      </div>
+      )}
 
       <div className="relative h-[560px] overflow-hidden rounded-[10px] border border-border">
         <MapGL
+          key={tiles.attempt}
           ref={mapRef}
-          mapStyle={GOONG_STYLE_URL ?? OSM_STYLE}
+          mapStyle={MAP_STYLE}
+          onError={tiles.onError}
           initialViewState={{ longitude: 0, latitude: 20, zoom: 1.5 }}
           style={{ width: "100%", height: "100%" }}
           interactiveLayerIds={[LAYER_CLUSTERS, LAYER_POINTS, LAYER_SQUARES]}
@@ -355,58 +340,62 @@ export function GridCellMap() {
           </div>
         ) : null}
 
-        {!isLoading && cells.length === 0 ? (
-          <div className="absolute inset-0 flex items-center justify-center text-sm text-foreground-secondary">
-            {t("No grid cells found")}
+        {!isLoading && !error && cells.length === 0 ? (
+          <div className="absolute inset-0 flex items-center justify-center text-sm text-muted-foreground">
+            {t("No reported spots yet")}
           </div>
         ) : null}
 
         {selected ? (
           <aside className="absolute right-3 top-3 w-72 space-y-3 rounded-[10px] border border-border bg-card p-4 shadow-lg">
             <div>
-              <div className="font-mono text-sm font-semibold">
-                {selected.cell_key}
-              </div>
-              <div className="text-xs text-foreground-secondary">
-                {selected.center_lat.toFixed(5)},{" "}
-                {selected.center_lng.toFixed(5)} · {selected.grid_size_m} m
+              {selected.area ? (
+                <Link
+                  href={`/admin/areas/${selected.area.id}`}
+                  className="block text-sm font-semibold underline underline-offset-4"
+                >
+                  {selected.area.name}
+                </Link>
+              ) : null}
+              <div className="text-xs text-muted-foreground">
+                {selected.center_lat.toFixed(5)}, {selected.center_lng.toFixed(5)}
               </div>
             </div>
 
             <dl className="grid grid-cols-2 gap-x-3 gap-y-2 text-sm">
-              <dt className="text-foreground-secondary">{t("Reports")}</dt>
+              <dt className="text-muted-foreground">{t("Reports")}</dt>
               <dd className="text-right font-semibold tabular-nums">
                 {selected.submitted_count}
               </dd>
-              <dt className="text-foreground-secondary">{t("Verified")}</dt>
+              <dt className="text-muted-foreground">{t("Verified")}</dt>
               <dd className="text-right tabular-nums">
                 {selected.verified_count}
               </dd>
-              <dt className="text-foreground-secondary">
+              <dt className="text-muted-foreground">
                 {t("Latest report")}
               </dt>
               <dd className="text-right">
                 {selected.last_report_at
                   ? formattedDate(selected.last_report_at)
-                  : "—"}
+                  : ""}
               </dd>
-              <dt className="text-foreground-secondary">{t("Cleanups")}</dt>
+              <dt className="text-muted-foreground">{t("Cleanups")}</dt>
               <dd className="text-right tabular-nums">
                 {selected.cleanup_count}
               </dd>
-              <dt className="text-foreground-secondary">
+              <dt className="text-muted-foreground">
                 {t("Latest cleanup")}
               </dt>
               <dd className="text-right">
                 {selected.last_cleaned_at
                   ? formattedDate(selected.last_cleaned_at)
-                  : "—"}
+                  : ""}
               </dd>
             </dl>
 
             <button
               type="button"
-              onClick={() => setDetailKey(selected.cell_key)}
+              onClick={() => openCell(selected.cell_key)}
               className="block w-full cursor-pointer rounded-md border border-border py-1.5 text-center text-sm font-medium hover:bg-accent"
             >
               {t("View details")}
@@ -414,10 +403,6 @@ export function GridCellMap() {
           </aside>
         ) : null}
       </div>
-      <GridCellDetailDialog
-        cellKey={detailKey}
-        onClose={() => setDetailKey(null)}
-      />
     </div>
   );
 }

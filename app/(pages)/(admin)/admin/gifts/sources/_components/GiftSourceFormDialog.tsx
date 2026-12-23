@@ -111,6 +111,10 @@ export function GiftSourceFormDialog({ source, open, onOpenChange }: Props) {
     errors[field] ? <span className="text-sm text-red-500">{errors[field]?.message}</span> : null;
 
   const inputClass = 'h-10 !border !border-zinc-300';
+  // The shared Checkbox is the client brand's olive. Explicit zinc: the dialog is portalled outside `.dark`.
+  const checkboxClass = isDark
+    ? 'border-zinc-600 focus-visible:border-zinc-100 focus-visible:ring-zinc-100/30 data-checked:border-zinc-100 data-checked:bg-zinc-100 data-checked:text-zinc-900'
+    : 'border-zinc-400 focus-visible:border-zinc-900 focus-visible:ring-zinc-900/30 data-checked:border-zinc-900 data-checked:bg-zinc-900 data-checked:text-white';
 
   return (
     <Dialog open={open} onOpenChange={(next) => !busy && onOpenChange(next)}>
@@ -218,7 +222,7 @@ export function GiftSourceFormDialog({ source, open, onOpenChange }: Props) {
               name="removeLogo"
               render={({ field }) => (
                 <label className="flex items-center gap-2 text-sm">
-                  <Checkbox checked={field.value} onCheckedChange={(v) => field.onChange(v === true)} disabled={busy} />
+                  <Checkbox className={checkboxClass} checked={field.value} onCheckedChange={(v) => field.onChange(v === true)} disabled={busy} />
                   {t('Remove current logo')}
                 </label>
               )}
@@ -230,7 +234,7 @@ export function GiftSourceFormDialog({ source, open, onOpenChange }: Props) {
             name="showOnGift"
             render={({ field }) => (
               <label className="flex items-center gap-2 text-sm">
-                <Checkbox checked={field.value} onCheckedChange={(v) => field.onChange(v === true)} disabled={busy} />
+                <Checkbox className={checkboxClass} checked={field.value} onCheckedChange={(v) => field.onChange(v === true)} disabled={busy} />
                 {t('Show as sponsor on the gift page')}
               </label>
             )}

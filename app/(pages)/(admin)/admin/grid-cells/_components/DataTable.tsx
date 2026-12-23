@@ -12,11 +12,22 @@ import { Link } from "@/libs/router";
 import { cn } from "@/libs/utils";
 import { formattedDate } from "@/utils/formattedDate";
 import { useGridCellContext } from "../_context/GridCellContext";
+import { useOpenCell } from "./GridCellDetailDialog";
 
 export function DataTable() {
   const { t } = useTranslation();
-  const { cells, loading, pagination, total, onPageChange, onPageSizeChange } =
-    useGridCellContext();
+  const {
+    cells,
+    loading,
+    failed,
+    forbidden,
+    onRetry,
+    pagination,
+    total,
+    onPageChange,
+    onPageSizeChange,
+  } = useGridCellContext();
+  const openCell = useOpenCell();
   const { theme } = useAdminLayout();
   const isDark = theme === "dark";
   const muted = isDark ? "text-zinc-400" : "text-zinc-600";
@@ -24,22 +35,19 @@ export function DataTable() {
   const columns: DataTableColumn<IGridCell>[] = useMemo(
     () => [
       {
-        key: "no",
-        title: t("No"),
-        className: "w-[72px]",
-        render: (_, __, index) => (
-          <span className="tabular-nums">
-            {(pagination.current - 1) * pagination.pageSize + index + 1}
-          </span>
-        ),
-      },
-      {
-        key: "cell",
-        title: t("Cell"),
-        className: "min-w-[200px]",
+        key: "place",
+        title: t("Place"),
+        className: "min-w-[220px] text-left whitespace-normal",
         render: (_, record) => (
           <div className="flex flex-col">
-            <span className="font-mono text-sm">{record.cell_key}</span>
+            {record.area ? (
+              <Link
+                href={`/admin/areas/${record.area.id}`}
+                className="font-medium underline-offset-4 hover:underline"
+              >
+                {record.area.name}
+              </Link>
+            ) : null}
             <span className={cn("text-xs", muted)}>
               {record.center_lat.toFixed(5)}, {record.center_lng.toFixed(5)}
             </span>
@@ -49,7 +57,7 @@ export function DataTable() {
       {
         key: "submitted",
         title: t("Reports"),
-        className: "min-w-[100px]",
+        className: "w-28 text-center",
         render: (_, record) => (
           <span className="tabular-nums font-medium">
             {record.submitted_count}
@@ -59,7 +67,7 @@ export function DataTable() {
       {
         key: "verified",
         title: t("Verified"),
-        className: "min-w-[100px]",
+        className: "w-28 text-center",
         render: (_, record) => (
           <span className="tabular-nums">{record.verified_count}</span>
         ),
@@ -67,17 +75,17 @@ export function DataTable() {
       {
         key: "last_report",
         title: t("Latest report"),
-        className: "min-w-[150px]",
+        className: "w-40 text-center",
         render: (_, record) => (
           <span className={cn("text-sm", muted)}>
-            {record.last_report_at ? formattedDate(record.last_report_at) : "—"}
+            {record.last_report_at ? formattedDate(record.last_report_at) : ""}
           </span>
         ),
       },
       {
         key: "cleanups",
         title: t("Cleanups"),
-        className: "min-w-[100px]",
+        className: "w-28 text-center",
         render: (_, record) => (
           <span className="tabular-nums">{record.cleanup_count}</span>
         ),
@@ -85,37 +93,39 @@ export function DataTable() {
       {
         key: "last_cleaned",
         title: t("Latest cleanup"),
-        className: "min-w-[150px]",
+        className: "w-40 text-center",
         render: (_, record) => (
           <span className={cn("text-sm", muted)}>
             {record.last_cleaned_at
               ? formattedDate(record.last_cleaned_at)
-              : "—"}
+              : ""}
           </span>
         ),
       },
       {
         key: "action",
         title: t("Action"),
-        className: "min-w-[100px]",
+        className: "w-28 text-center",
         sticky: "right",
         render: (_, record) => (
-          <Link
-            href={`/admin/grid-cells/${encodeURIComponent(record.cell_key)}`}
+          <button
+            type="button"
             title={t("See more")}
+            aria-label={t("See more")}
+            onClick={() => openCell(record.cell_key)}
             className={cn(
-              "inline-flex rounded-md border px-1.5 py-1.5 transition-colors duration-200",
+              "inline-flex cursor-pointer rounded-md border px-1.5 py-1.5 transition-colors duration-200 focus-visible:outline-2 focus-visible:outline-foreground",
               isDark
                 ? "border-zinc-700 text-zinc-300 hover:bg-zinc-800 hover:text-blue-300"
                 : "border-zinc-300 text-zinc-700 hover:bg-zinc-100 hover:text-blue-700",
             )}
           >
             <TbScanEye className="size-5" />
-          </Link>
+          </button>
         ),
       },
     ],
-    [isDark, muted, pagination.current, pagination.pageSize, t],
+    [isDark, muted, openCell, t],
   );
 
   return (
@@ -123,10 +133,14 @@ export function DataTable() {
       columns={columns}
       data={cells}
       loading={loading}
+      error={
+        forbidden ? t("You do not have access to this data") : failed ? t("Could not load reported spots.") : null
+      }
+      onRetry={forbidden ? undefined : onRetry}
       rowKey="cell_key"
-      emptyTitle={t("No grid cells found")}
+      emptyTitle={t("No reported spots yet")}
       emptyDescription={t(
-        "A cell appears after the first report is submitted inside it.",
+        "A spot appears after the first report is submitted there.",
       )}
       pagination={{
         page: pagination.current,

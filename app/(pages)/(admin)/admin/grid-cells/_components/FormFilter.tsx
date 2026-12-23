@@ -28,7 +28,7 @@ export function FormFilter() {
     <div className="space-y-4 rounded-[10px] border border-border bg-card p-4">
       <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-4">
         <Field>
-          <FieldLabel className="text-sm font-medium text-foreground-secondary">
+          <FieldLabel className="text-sm font-medium text-muted-foreground">
             {t("Sort by")}
           </FieldLabel>
           <Select
@@ -51,7 +51,7 @@ export function FormFilter() {
         </Field>
 
         <Field>
-          <FieldLabel className="text-sm font-medium text-foreground-secondary">
+          <FieldLabel className="text-sm font-medium text-muted-foreground">
             {t("Minimum reports")}
           </FieldLabel>
           <Input
@@ -68,7 +68,7 @@ export function FormFilter() {
         </Field>
 
         <Field>
-          <FieldLabel className="text-sm font-medium text-foreground-secondary">
+          <FieldLabel className="text-sm font-medium text-muted-foreground">
             {t("Cleanup history")}
           </FieldLabel>
           <Select

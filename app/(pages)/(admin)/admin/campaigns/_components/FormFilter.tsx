@@ -16,7 +16,8 @@ import SelectListOrganization, {
 } from '@/components/form/SelectListOrganization';
 import { CAMPAIGN_STATUS } from '@/constants/campaignLifecycle';
 import { useDebounce } from '@/hooks/useDebounce';
-import { useCampaignContext } from '../_context/CampaignContext';
+import { AreaFilterChip } from '@/components/admin/shared/AreaFilterChip';
+import { AREA_UPCOMING_STATUSES, useCampaignContext } from '../_context/CampaignContext';
 
 /** Campaign statuses an admin can filter by (drafts are private to their managers). */
 const CAMPAIGN_STATUS_OPTIONS = [
@@ -34,7 +35,7 @@ const CAMPAIGN_STATUS_OPTIONS = [
 
 export const FormFilter = memo(function FormFilter() {
   const { t } = useTranslation();
-  const { filters, onFilterChange } = useCampaignContext();
+  const { filters, onFilterChange, areaFilter, onRemoveAreaFilter } = useCampaignContext();
 
   const urlSearch = filters.search ?? '';
   const [searchValue, setSearchValue] = useState(urlSearch);
@@ -60,7 +61,10 @@ export const FormFilter = memo(function FormFilter() {
   const handleOrganizationChange = (value: string) =>
     onFilterChange({ organizationId: value === ALL_ORGANIZATIONS_VALUE ? '' : value });
 
-  const statusOptions = CAMPAIGN_STATUS_OPTIONS.map((opt) => ({ ...opt, label: t(opt.labelKey) }));
+  const statusOptions = CAMPAIGN_STATUS_OPTIONS.filter(
+    (opt) =>
+      areaFilter?.area_view !== 'upcoming' || opt.value === 'all' || AREA_UPCOMING_STATUSES.includes(Number(opt.value)),
+  ).map((opt) => ({ ...opt, label: t(opt.labelKey) }));
 
   return (
     <div className="space-y-4 rounded-[10px] border border-border bg-card p-4">
@@ -110,6 +114,7 @@ export const FormFilter = memo(function FormFilter() {
           />
         </Field>
       </div>
+      {areaFilter && <AreaFilterChip filter={areaFilter} onRemove={onRemoveAreaFilter} />}
     </div>
   );
 });

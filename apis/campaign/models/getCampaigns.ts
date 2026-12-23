@@ -17,6 +17,10 @@ export interface IGetCampaignsRequest {
   joined?: boolean;
   /** Admin review queue: leave out organizations the admin belongs to. */
   excludeMemberOrgs?: boolean;
+  /** Admin only: narrow to one area (specs/028). */
+  area_id?: string;
+  area_view?: string;
+  month?: string;
 }
 
 export type IGetCampaignsResponse = IPaginationResponse<ICampaign[], 'campaigns'>;

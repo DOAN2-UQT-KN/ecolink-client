@@ -19,7 +19,7 @@ export const useRecomputeGridCells = (
     mutationFn: recomputeGridCells,
     queryKey: ["grid-cells"],
     messageSuccess: {
-      content: t("Grid cells recomputed"),
+      content: t("Report figures recomputed"),
       type: MessageType.Toast,
     },
     messageError: { type: MessageType.Toast },
