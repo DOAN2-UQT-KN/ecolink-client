@@ -2,7 +2,7 @@ import { useCallback, useRef, useState } from 'react';
 import type { UseFormReturn } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 import { useCreateReport } from '@/apis/incident/createReport';
-import type { ICreateReportImage } from '@/apis/incident/models/createReport';
+import type { ICreateReportImage, ICreateReportRequest } from '@/apis/incident/models/createReport';
 import type { QueryError } from '@/hooks/reactQuery';
 import { apiErrorMessage } from '@/constants/apiErrorMessages';
 import { uploadWithCapture } from '@/libs/cloudinary';
@@ -37,10 +37,19 @@ async function uploadImage(image: IncidentImage): Promise<{ image: IncidentImage
  * Uploads the photos and creates the report, with the server's checks (service area, 5 a day,
  * duplicates, field errors) mapped onto the form. Shared by the create page and the feed's sheet.
  * `addressFieldId` is scrolled to when the point is outside the service area.
+ * `riskCell` is the forecast cell whose prompt opened the form, if any.
  */
 export function useSubmitReport(
   form: UseFormReturn<IncidentFormValues>,
-  { onCreated, addressFieldId }: { onCreated: (reportId: string | undefined) => void; addressFieldId?: string },
+  {
+    onCreated,
+    addressFieldId,
+    riskCell,
+  }: {
+    onCreated: (reportId: string | undefined) => void;
+    addressFieldId?: string;
+    riskCell?: ICreateReportRequest['risk_cell'];
+  },
 ) {
   const { t, i18n } = useTranslation();
   const [isUploading, setIsUploading] = useState(false);
@@ -117,11 +126,11 @@ export function useSubmitReport(
       // Keep the URLs in the form so a retry after a network error does not upload again.
       form.setValue('images', uploaded.map((u) => u.image));
       createIncident({
-        data: transformToApiData(data, uploaded.map((u) => u.payload)),
+        data: { ...transformToApiData(data, uploaded.map((u) => u.payload)), risk_cell: riskCell },
         idempotencyKey: idempotencyKeyRef.current,
       });
     },
-    [createIncident, form, t],
+    [createIncident, form, riskCell, t],
   );
 
   return { onSubmit, isPending, isUploading };

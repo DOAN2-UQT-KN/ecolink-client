@@ -13,13 +13,13 @@ export const voteRiskSite = async (
   return await requestApi.post<IVoteRiskSiteResponse>(url, data);
 };
 
-/** The risk map (an iframe) shows its own toast, so this hook stays silent. */
+/** The prompt card shows its own message, so this hook stays silent. */
 export const useVoteRiskSite = (
   options?: UsePostOptions<IVoteRiskSiteResponse, IVoteRiskSiteRequest>,
 ) => {
   return usePost({
     mutationFn: voteRiskSite,
-    queryKey: ["risk-sites"],
+    queryKey: ["risk-cells"],
     silentError: true,
     ...options,
   });
