@@ -135,7 +135,7 @@ export const getFunnel = (d: ITrainingData) => [
   { label: 'Used for training', value: d.dump_samples, note: 'Dumps and construction waste with reliable coordinates' },
 ];
 
-const MODEL_NAMES: Record<string, string> = {
+export const MODEL_NAMES: Record<string, string> = {
   xgboost: 'XGBoost',
   random_forest: 'Random Forest',
   svm: 'SVM (RBF)',

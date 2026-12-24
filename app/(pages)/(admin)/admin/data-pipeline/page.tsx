@@ -7,6 +7,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 
 import { BarList } from './_components/BarList';
 import { PipelineSteps } from './_components/PipelineSteps';
+import { TrainingRuns } from './_components/TrainingRuns';
 import { getFunnel, getModelRows, LIMITS, SNAPSHOT } from './_constants/pipeline';
 
 /** How the training data of the trash risk model was collected, for reporting. */
@@ -14,6 +15,7 @@ export default function AdminDataPipelinePage() {
   const { t, i18n } = useTranslation();
   const { data: response, isPending } = useGetTrainingData();
   const data = response?.data ?? SNAPSHOT;
+  const modelRows = getModelRows(data);
   const auc = (n: number) =>
     n.toLocaleString(i18n.language, { minimumFractionDigits: 3, maximumFractionDigits: 3 });
 
@@ -62,6 +64,8 @@ export default function AdminDataPipelinePage() {
         />
       </div>
 
+      <TrainingRuns baselineAuc={modelRows[0]?.matched} formatAuc={auc} />
+
       <div className="grid gap-6 lg:grid-cols-2">
         <section className="space-y-4 rounded-lg border border-border bg-card p-5">
           <div>
@@ -79,7 +83,7 @@ export default function AdminDataPipelinePage() {
               </TableRow>
             </TableHeader>
             <TableBody>
-              {getModelRows(data).map((m) => (
+              {modelRows.map((m) => (
                 <TableRow key={m.name}>
                   <TableCell className="font-medium">{m.name}</TableCell>
                   <TableCell className="text-right tabular-nums">{auc(m.random)}</TableCell>
