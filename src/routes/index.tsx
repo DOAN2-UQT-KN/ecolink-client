@@ -112,6 +112,7 @@ export const router = createBrowserRouter([
           { path: "grid-cells", element: lazyPage(() => import("@/app/(pages)/(admin)/admin/grid-cells/page"), "admin-grid-cells") },
           { path: "grid-cells/:cellKey", element: lazyPage(() => import("@/app/(pages)/(admin)/admin/grid-cells/[cellKey]/page"), "admin-grid-cell-detail") },
           { path: "risk-sites", element: lazyPage(() => import("@/app/(pages)/(admin)/admin/risk-sites/page"), "admin-risk-sites") },
+          { path: "data-pipeline", element: lazyPage(() => import("@/app/(pages)/(admin)/admin/data-pipeline/page"), "admin-data-pipeline") },
           { path: "point-rules", element: lazyPage(() => import("@/app/(pages)/(admin)/admin/point-rules/page"), "admin-point-rules") },
           { path: "sos", element: <TabRedirect to="/admin/campaigns" tab="sos" /> },
           { path: "settings", element: lazyPage(() => import("@/app/(pages)/(admin)/admin/settings/page"), "admin-settings") },
