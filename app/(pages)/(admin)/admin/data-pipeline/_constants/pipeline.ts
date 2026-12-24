@@ -1,15 +1,16 @@
+import type { ITrainingData } from '@/apis/training-data/models/trainingData';
+
 /**
- * Snapshot of how the training data of the trash risk model was collected, taken from the
- * dumpsite-risk project (docs and data_vn/ files of 2026-12-01). Labels are i18n keys;
- * `example` values are real data and stay untranslated.
+ * How the training data of the trash risk model was collected (dumpsite-risk project).
+ * The numbers come from the active dataset in the database; labels are i18n keys and
+ * `example` values are real data that stay untranslated.
  */
-export const SNAPSHOT_DATE = '2026-12-01';
 
 export interface PipelineStep {
   id: string;
   title: string;
   /** What this step leaves behind, e.g. 1908 "unique points". */
-  output: number;
+  output: (d: ITrainingData) => number;
   outputLabel: string;
   how: string[];
   tools: string[];
@@ -23,7 +24,7 @@ export const PIPELINE_STEPS: PipelineStep[] = [
   {
     id: 'queries',
     title: 'Generate search queries',
-    output: 20626,
+    output: (d) => d.stats.queries,
     outputLabel: 'search queries',
     how: [
       'Start with 9 fixed phrases for each province.',
@@ -39,7 +40,7 @@ export const PIPELINE_STEPS: PipelineStep[] = [
   {
     id: 'articles',
     title: 'Find news articles',
-    output: 2029,
+    output: (d) => d.stats.articles,
     outputLabel: 'articles that mention a location',
     how: [
       'Search Google News with every query; Bing News was added in round 6.',
@@ -51,7 +52,7 @@ export const PIPELINE_STEPS: PipelineStep[] = [
   {
     id: 'extract',
     title: 'Extract addresses',
-    output: 12575,
+    output: (d) => d.stats.raw_rows,
     outputLabel: 'raw rows',
     how: [
       'Claude reads the article and returns each location: address, type and source sentence.',
@@ -67,7 +68,7 @@ export const PIPELINE_STEPS: PipelineStep[] = [
   {
     id: 'geocode',
     title: 'Get coordinates',
-    output: 8087,
+    output: (d) => d.stats.geocoded_rows,
     outputLabel: 'rows with coordinates',
     how: [
       'Turn each address into coordinates, at most 1 request per second.',
@@ -85,7 +86,7 @@ export const PIPELINE_STEPS: PipelineStep[] = [
   {
     id: 'clean',
     title: 'Clean and merge',
-    output: 1908,
+    output: (d) => d.points,
     outputLabel: 'unique points',
     how: [
       'Remove official landfills that slipped through.',
@@ -98,7 +99,7 @@ export const PIPELINE_STEPS: PipelineStep[] = [
   {
     id: 'dataset',
     title: 'Build the dataset',
-    output: 2053,
+    output: (d) => d.dump_samples + d.background_samples,
     outputLabel: 'training samples',
     how: [
       'Keep dumps and construction waste with reliable coordinates: 1,028 points.',
@@ -116,7 +117,7 @@ export const PIPELINE_STEPS: PipelineStep[] = [
   {
     id: 'train',
     title: 'Train and compare',
-    output: 7,
+    output: (d) => new Set(d.models.map((m) => m.model)).size,
     outputLabel: 'models compared',
     how: [
       'Split by 10 km blocks: 70% to train, 15% to choose settings, 15% to test.',
@@ -127,31 +128,68 @@ export const PIPELINE_STEPS: PipelineStep[] = [
   },
 ];
 
-export const FUNNEL = [
-  { label: 'Raw rows', value: 12575, note: 'Every location extracted, repeats included' },
-  { label: 'With coordinates', value: 8087, note: 'The address was found on the map' },
-  { label: 'Unique points', value: 1908, note: 'Merged within 100 m, official landfills removed' },
-  { label: 'Used for training', value: 1028, note: 'Dumps and construction waste with reliable coordinates' },
+export const getFunnel = (d: ITrainingData) => [
+  { label: 'Raw rows', value: d.stats.raw_rows, note: 'Every location extracted, repeats included' },
+  { label: 'With coordinates', value: d.stats.geocoded_rows, note: 'The address was found on the map' },
+  { label: 'Unique points', value: d.points, note: 'Merged within 100 m, official landfills removed' },
+  { label: 'Used for training', value: d.dump_samples, note: 'Dumps and construction waste with reliable coordinates' },
 ];
 
-/** Total unique points after each round (merged within 250 m, unlike the funnel above). */
-export const ROUNDS = [
-  { label: 'Round 1: fixed phrases', value: 935 },
-  { label: 'Round 2: queries by topic', value: 1241 },
-  { label: 'Rounds 3-4: new angles, by district', value: 1651 },
-  { label: 'Round 5: wards and communes of 14 large provinces', value: 1786 },
+const MODEL_NAMES: Record<string, string> = {
+  xgboost: 'XGBoost',
+  random_forest: 'Random Forest',
+  svm: 'SVM (RBF)',
+  lightgbm: 'LightGBM',
+  logistic: 'Logistic Regression',
+  adaboost: 'AdaBoost',
+  mot_cay: 'Decision Tree',
+};
+
+/** One row per model, best on the fair (matched) test first. */
+export function getModelRows(d: ITrainingData) {
+  const score = (model: string, background: string) =>
+    d.models.find((m) => m.model === model && m.background === background)?.auc_test ?? 0;
+  return [...new Set(d.models.map((m) => m.model))]
+    .map((m) => ({ name: MODEL_NAMES[m] ?? m, random: score(m, 'random'), matched: score(m, 'matched') }))
+    .sort((a, b) => b.matched - a.matched);
+}
+
+const MODEL_SCORES: [model: string, random: number, matched: number][] = [
+  ['xgboost', 0.725, 0.573],
+  ['random_forest', 0.722, 0.571],
+  ['svm', 0.719, 0.565],
+  ['lightgbm', 0.73, 0.562],
+  ['logistic', 0.695, 0.537],
+  ['adaboost', 0.72, 0.534],
+  ['mot_cay', 0.707, 0.526],
 ];
 
-/** Mean test AUC over 10 splits (compare_all_models.csv). */
-export const MODELS = [
-  { name: 'XGBoost', random: 0.725, matched: 0.573 },
-  { name: 'Random Forest', random: 0.722, matched: 0.571 },
-  { name: 'SVM (RBF)', random: 0.719, matched: 0.565 },
-  { name: 'LightGBM', random: 0.73, matched: 0.562 },
-  { name: 'Logistic Regression', random: 0.695, matched: 0.537 },
-  { name: 'AdaBoost', random: 0.72, matched: 0.534 },
-  { name: 'Decision Tree', random: 0.707, matched: 0.526 },
-];
+/** Shown, with a notice, while the API has no dataset to give. */
+export const SNAPSHOT: ITrainingData = {
+  version: 'vn-2026-12-01',
+  collected_at: '2026-12-01',
+  stats: {
+    queries: 20626,
+    articles: 2029,
+    raw_rows: 12575,
+    geocoded_rows: 8087,
+    // Total unique points after each round, merged within 250 m (unlike `points`, 100 m).
+    rounds: [
+      { name: 'Round 1: fixed phrases', points: 935 },
+      { name: 'Round 2: queries by topic', points: 1241 },
+      { name: 'Rounds 3-4: new angles, by district', points: 1651 },
+      { name: 'Round 5: wards and communes of 14 large provinces', points: 1786 },
+    ],
+  },
+  provinces: 48,
+  points: 1908,
+  dump_samples: 1028,
+  background_samples: 1025,
+  models: MODEL_SCORES.flatMap(([model, random, matched]) => [
+    { model, background: 'random' as const, auc_test: random },
+    { model, background: 'matched' as const, auc_test: matched },
+  ]),
+};
 
 export const LIMITS = [
   'News coverage is uneven: Hanoi and Ho Chi Minh City hold 44% of the points.',
