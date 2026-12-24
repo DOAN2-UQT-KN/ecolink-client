@@ -22,7 +22,6 @@ import { useUpdateSosLocation } from '@/apis/sos/manageSos';
 import type { ISosDetail, ISosDetailResponse } from '@/apis/sos/models/sos';
 import { useCancelRespond, useRespondSos } from '@/apis/sos/respondSos';
 import { AvatarList } from '@/components/client/shared/AvatarList';
-import { Breadcrumbs, type BreadcrumbItemProps } from '@/components/client/shared/Breadcrumbs';
 import { Button } from '@/components/client/shared/Button';
 import { Call115Banner } from '@/components/sos/Call115Banner';
 import { SosStatePill } from '@/components/sos/SosTypeBadge';
@@ -99,14 +98,6 @@ function SosDetailBody({ sosId }: { sosId: number }) {
     [sos, viewer],
   );
 
-  const breadcrumbs: BreadcrumbItemProps[] = [
-    { label: t('Home'), path: '/', type: 'link' },
-    ...(sos?.campaign
-      ? [{ label: sos.campaign.title, path: `/campaigns/${sos.campaign.id}`, type: 'link' as const }]
-      : []),
-    { label: t('SOS #{{id}}', { id: sosId }), path: `/sos/${sosId}`, type: 'page' },
-  ];
-
   if (isLoading) {
     return (
       <div className="max-w-4xl mx-auto w-full px-4 lg:px-8 pb-10 space-y-4 pt-4">
@@ -120,7 +111,6 @@ function SosDetailBody({ sosId }: { sosId: number }) {
   if (isError || !sos) {
     return (
       <div className="max-w-4xl mx-auto w-full px-4 lg:px-8 pb-10">
-        <Breadcrumbs breadcrumbs={breadcrumbs} />
         <div className="flex justify-center pt-16">
           <Empty>
             <EmptyHeader>
@@ -169,9 +159,6 @@ function SosDetailBody({ sosId }: { sosId: number }) {
 
   return (
     <div className="max-w-4xl mx-auto w-full px-4 lg:px-8 pb-10 animate-in fade-in duration-500">
-      <Breadcrumbs breadcrumbs={breadcrumbs} />
-    
-        <div className="my-3"></div>
         {/* Closed states */}
         {!open ? <ClosedNotice sos={sos} /> : null}
         {sos.state === 'escalated' ? (

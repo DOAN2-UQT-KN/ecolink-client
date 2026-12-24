@@ -5,26 +5,16 @@ import { TbZoom, TbZoomReset } from 'react-icons/tb';
 import { Button } from '@/components/client/shared/Button';
 import { Field, FieldLabel } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from '@/components/ui/select';
 import { useDebounce } from '@/hooks/useDebounce';
 import { cn } from '@/libs/utils';
 
 import {
   CAMPAIGN_SEARCH_DEBOUNCE_MS,
-  CAMPAIGN_STATUS_OPTIONS,
-  DEFAULT_CAMPAIGN_SEARCH_STATUSES,
-  isDefaultCampaignStatuses,
 } from '../_services/campaignSearch.service';
 import { useCampaignSearch } from '../_context/CampaignSearchContext';
 
 const FILTER_PANEL_CLASS =
-  'w-full  p-6 border border-[rgba(136,122,71,0.5)] rounded-[10px] bg-white/80 shadow-sm ring-1 ring-white/5 h-fit';
+  'w-full p-4 md:p-6 border border-[rgba(136,122,71,0.5)] rounded-[10px] bg-white/80 shadow-sm ring-1 ring-white/5 h-fit';
 
 const FILTER_CONTROL_H = '!h-11';
 
@@ -33,13 +23,8 @@ const SEARCH_INPUT_CLASS = cn(
   FILTER_CONTROL_H,
 );
 
-const FILTER_SELECT_CLASS = cn(
-  'w-full border border-[rgba(136,122,71,0.5)] focus-visible:ring-2 focus-visible:ring-[rgba(136,122,71,0.5)]/50 bg-white/50',
-  FILTER_CONTROL_H,
-);
-
 const RESET_BUTTON_CLASS = cn(
-  'w-full lg:w-auto border-dashed border-2 hover:border-primary hover:text-primary transition-all gap-2 shrink-0',
+  'w-full md:w-auto border-dashed border-2 hover:border-primary hover:text-primary transition-all gap-2 shrink-0',
   FILTER_CONTROL_H,
 );
 
@@ -65,33 +50,14 @@ export function SearchFilter() {
     if (debouncedSearchValue.trim() !== urlSearch) setFilters({ search: debouncedSearchValue });
   }, [debouncedSearchValue, searchValue, setFilters, urlSearch]);
 
-  const handleStatusChange = (value: string) => {
-    setFilters({ statuses: value === 'all' ? [...DEFAULT_CAMPAIGN_SEARCH_STATUSES] : [Number(value)] });
-  };
-
   const onReset = () => {
     resetFilters();
     setSearchValue('');
   };
 
-  const statusItems = CAMPAIGN_STATUS_OPTIONS.map((option) => ({
-    value: option.value.toString(),
-    label: t(option.label),
-  }));
-
-  const selectedStatusValue =
-    !isDefaultCampaignStatuses(filters.statuses) && filters.statuses.length === 1
-      ? (filters.statuses[0]?.toString() ?? 'all')
-      : 'all';
-
   return (
-    <aside
-      className={cn(
-        FILTER_PANEL_CLASS,
-        'w-full lg:w-[320px] lg:sticky lg:self-start lg:top-[220px] lg:max-h-[calc(100vh-240px)] lg:overflow-y-auto z-[40] space-y-4 h-fit',
-      )}
-    >
-        <Field className="w-full">
+    <aside className={cn(FILTER_PANEL_CLASS, 'flex flex-col gap-4 md:flex-row md:items-end')}>
+        <Field className="w-full md:min-w-[200px] md:flex-1">
           <FieldLabel className="text-foreground-tertiary font-display-3">{t('Search')}</FieldLabel>
           <div className="relative group">
             <TbZoom className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground transition-colors group-focus-within:text-primary" />
@@ -102,23 +68,6 @@ export function SearchFilter() {
               onChange={(e) => setSearchValue(e.target.value)}
             />
           </div>
-        </Field>
-
-        <Field className="w-full">
-          <FieldLabel className="text-foreground-tertiary font-display-3">{t('Status')}</FieldLabel>
-          <Select value={selectedStatusValue} onValueChange={handleStatusChange}>
-            <SelectTrigger className={FILTER_SELECT_CLASS}>
-              <SelectValue placeholder={t('All statuses')} />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="all">{t('All statuses')}</SelectItem>
-              {statusItems.map((item) => (
-                <SelectItem key={item.value} value={item.value}>
-                  {item.label}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
         </Field>
 
         <Button

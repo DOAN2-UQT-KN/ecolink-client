@@ -1,12 +1,14 @@
 @import "tailwindcss";
-/* public/ holds static files (e.g. the 3 MB risk map HTML); scanning them for classes hangs the dev server. */
-@source not "../public";
 @import "tailwind-scrollbar-hide/v4";
 
 @import "./_styles/typography.css";
 @import "./_styles/button.css";
 @import "tw-animate-css";
 @import "shadcn/tailwind.css";
+
+/* After every @import (an @import after any other rule is dropped). public/ holds static files
+   (e.g. the 3 MB risk map HTML); scanning them for classes hangs the dev server. */
+@source not "../public";
 
 @custom-variant dark (&:is(.dark *));
 

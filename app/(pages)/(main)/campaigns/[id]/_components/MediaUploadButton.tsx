@@ -5,7 +5,7 @@ import { uploadToCloudinary } from '@/libs/cloudinary';
 import { compressImage } from '@/libs/compressImage';
 import showMessage, { MessageLevel, MessageType } from '@/utils/showMessage';
 import { MAX_RESULT_MEDIA, MAX_VIDEO_BYTES, type UploadedMedia } from '../_services/shiftResult.service';
-import { UploadLabel } from './UploadLabel';
+import { UploadLabel } from '@/components/client/shared/UploadLabel';
 
 /** Uploads picked photos (compressed) and videos (≤ 100 MB) to Cloudinary. */
 async function uploadPicked(

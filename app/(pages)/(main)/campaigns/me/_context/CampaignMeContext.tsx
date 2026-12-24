@@ -4,12 +4,10 @@ import { keepPreviousData } from '@tanstack/react-query';
 import { useGetMyCampaigns } from '@/apis/campaign/getMyCampaigns';
 import { ICampaign } from '@/apis/campaign/models/campaign';
 import { IGetCampaignsRequest } from '@/apis/campaign/models/getCampaigns';
-import { ALL_ORGANIZATIONS_VALUE } from '@/components/form/SelectListOrganization';
 import useGetParam from '@/hooks/useGetParam';
 import { usePathname, useRouter, useSearchParams } from '@/libs/router';
-import useOrgContextStore from '@/stores/useOrgContextStore';
 
-type CampaignMeFilters = Pick<IGetCampaignsRequest, 'search' | 'status' | 'organizationId'>;
+type CampaignMeFilters = Pick<IGetCampaignsRequest, 'search' | 'status'>;
 
 interface CampaignMeContextType {
   campaigns: ICampaign[];
@@ -32,7 +30,6 @@ export const CampaignMeProvider = ({ children }: { children: ReactNode }) => {
   const router = useRouter();
   const pathname = usePathname();
   const searchParams = useSearchParams();
-  const activeOrganizationId = useOrgContextStore((s) => s.activeOrganizationId);
 
   const [pagination, setPagination] = useState({
     current: 1,
@@ -42,22 +39,10 @@ export const CampaignMeProvider = ({ children }: { children: ReactNode }) => {
   // The URL is the only source of the filters (useGetParam trims and drops empty values).
   const urlSearch = useGetParam<string>('search', 'string');
   const urlStatus = useGetParam<number>('status', 'number');
-  const urlOrganizationId = useGetParam<string>('organizationId', 'string');
-
-  /**
-   * No `organizationId` in the URL → default to the active organization context.
-   * `organizationId=-1` means the user explicitly picked "All organizations", so the default
-   * must not re-apply.
-   */
-  const organizationId = !urlOrganizationId
-    ? (activeOrganizationId ?? undefined)
-    : urlOrganizationId === ALL_ORGANIZATIONS_VALUE
-      ? undefined
-      : urlOrganizationId;
 
   const filters = useMemo<CampaignMeFilters>(
-    () => ({ search: urlSearch, status: urlStatus, organizationId }),
-    [organizationId, urlSearch, urlStatus],
+    () => ({ search: urlSearch, status: urlStatus }),
+    [urlSearch, urlStatus],
   );
 
   const setFilters = useCallback(
@@ -77,7 +62,7 @@ export const CampaignMeProvider = ({ children }: { children: ReactNode }) => {
     {
       page: pagination.current,
       limit: pagination.pageSize,
-      is_owner: true,
+      joined: true,
       ...filters,
     },
     { placeholderData: keepPreviousData },

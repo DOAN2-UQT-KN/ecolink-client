@@ -107,7 +107,7 @@ function storageKey(userId: string) {
     return `ecolink_ai_chat_conversation:${userId}`
 }
 
-export default function AiChatWidget() {
+export default function AiChatWidget({ aboveTabBar = false }: { aboveTabBar?: boolean }) {
     const { t } = useTranslation()
     const pathname = usePathname()
     const accessToken = useAuthStore((s) => s.accessToken)
@@ -557,7 +557,8 @@ export default function AiChatWidget() {
                 aria-label={open ? t("Close assistant") : t("Open assistant")}
                 onClick={() => setOpen((v) => !v)}
                 className={cn(
-                    "fixed bottom-6 right-6 z-[100] flex size-14 items-center justify-center rounded-full border border-[#6d7b36]/30 bg-[#6d7b36] text-white shadow-[var(--neutral-shadows-400)] transition hover:bg-[#5c6a2d] focus-visible:ring-2 focus-visible:ring-[#9cab84] focus-visible:outline-none"
+                    "fixed bottom-6 right-6 z-[100] flex size-14 items-center justify-center rounded-full border border-[#6d7b36]/30 bg-[#6d7b36] text-white shadow-[var(--neutral-shadows-400)] transition hover:bg-[#5c6a2d] focus-visible:ring-2 focus-visible:ring-[#9cab84] focus-visible:outline-none",
+                    aboveTabBar && "max-[819px]:bottom-[calc(4.5rem+env(safe-area-inset-bottom))]"
                 )}
             >
                 {open ? <X className="size-6" /> : <MessageCircle className="size-6" />}
@@ -567,7 +568,8 @@ export default function AiChatWidget() {
                 <div
                     className={cn(
                         "fixed bottom-[5.5rem] right-6 z-[100] flex w-[min(calc(100vw-2rem),400px)] flex-col overflow-hidden rounded-2xl border border-border bg-card text-card-foreground shadow-[var(--neutral-shadows-500)]",
-                        "max-h-[min(calc(100dvh-8rem),560px)]"
+                        "max-h-[min(calc(100dvh-8rem),560px)]",
+                        aboveTabBar && "max-[819px]:bottom-[calc(9rem+env(safe-area-inset-bottom))]"
                     )}
                     role="dialog"
                     aria-label={t("EcoLink assistant")}

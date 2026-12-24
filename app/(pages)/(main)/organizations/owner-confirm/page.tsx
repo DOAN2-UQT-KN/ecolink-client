@@ -8,7 +8,6 @@ import {
   useGetOwnerConfirmation,
 } from "@/apis/organization-application/ownerConfirmation";
 import type { IOwnerConfirmation } from "@/apis/organization-application/models/ownerConfirmation";
-import { BreadcrumbItemProps } from "@/components/client/shared/Breadcrumbs";
 import { Button } from "@/components/client/shared/Button";
 import AppImage from "@/components/ui/AppImage";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -30,13 +29,6 @@ import {
 } from "@/components/client/shared/ApplicationPageLayout";
 import { SummaryRow } from "@/components/client/shared/SummaryRow";
 import { ORG_TYPE_OPTIONS } from "../apply/_services/application.service";
-
-// `Breadcrumbs` runs every label through `t()` itself, so these stay raw English.
-const breadcrumbs: BreadcrumbItemProps[] = [
-  { label: "Home", path: "/", type: "link" },
-  { label: "Organizations", path: "/organizations", type: "link" },
-  { label: "Owner confirmation", path: "/organizations/owner-confirm", type: "page" },
-];
 
 function Outcome({
   tone,
@@ -175,7 +167,7 @@ export default function OwnerConfirmPage() {
 
   if (!token || isError) {
     return (
-      <ApplicationPageLayout breadcrumbs={breadcrumbs}>
+      <ApplicationPageLayout>
         <ApplicationNotFound message={t("This confirmation link is invalid.")} />
       </ApplicationPageLayout>
     );
@@ -183,7 +175,7 @@ export default function OwnerConfirmPage() {
 
   if (isLoading || !confirmation) {
     return (
-      <ApplicationPageLayout breadcrumbs={breadcrumbs}>
+      <ApplicationPageLayout>
         <ApplicationDetailsSkeleton />
       </ApplicationPageLayout>
     );
@@ -193,7 +185,7 @@ export default function OwnerConfirmPage() {
   const canAnswer = active && status === "PENDING" && !expired;
 
   return (
-    <ApplicationPageLayout breadcrumbs={breadcrumbs}>
+    <ApplicationPageLayout>
       <ConfirmationSummary confirmation={confirmation} />
 
       {confirmation.session_email_mismatch && canAnswer && (

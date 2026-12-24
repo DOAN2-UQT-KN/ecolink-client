@@ -1,7 +1,6 @@
 import { Navigate, Outlet, useLocation } from "react-router-dom";
 
 import { AdminShell } from "@/components/admin/layout/AdminShell";
-import { ADMIN_ROLE_ID } from "@/constants/roles";
 import useAuthStore from "@/stores/useAuthStore";
 
 /**

@@ -1,13 +1,11 @@
 import { useTranslation } from "react-i18next";
 
 import { useGetApplication } from "@/apis/organization-application/getApplication";
-import { BreadcrumbItemProps } from "@/components/client/shared/Breadcrumbs";
 import { Button } from "@/components/client/shared/Button";
 import { Link, useParams, useSearchParams } from "@/libs/router";
 import { EDITABLE_APPLICATION_STATUSES } from "@/apis/organization-application/models/application";
 import {
   ApplicationProvider,
-  applicationEditPath,
   applicationStatusPath,
 } from "../_context/ApplicationContext";
 import ApplyForm from "../_components/ApplyForm";
@@ -35,20 +33,10 @@ export default function ApplicationEditPage() {
   const { data, isLoading, isError } = useGetApplication({ id, token });
   const application = data?.data?.application;
 
-  // `Breadcrumbs` runs every label through `t()` itself, so these stay raw English.
-  const breadcrumbs: BreadcrumbItemProps[] = [
-    { label: "Home", path: "/", type: "link" },
-    { label: "Application status", path: statusPath, type: "link" },
-    {
-      label: "Edit application",
-      path: applicationEditPath(id, token),
-      type: "page",
-    },
-  ];
 
   if (!token || isError) {
     return (
-      <ApplicationPageLayout breadcrumbs={breadcrumbs}>
+      <ApplicationPageLayout>
         <ApplicationNotFound
           message={t("This tracking link is invalid or has expired.")}
         />
@@ -58,7 +46,7 @@ export default function ApplicationEditPage() {
 
   if (isLoading || !application) {
     return (
-      <ApplicationPageLayout breadcrumbs={breadcrumbs}>
+      <ApplicationPageLayout>
         <ApplicationDetailsSkeleton />
       </ApplicationPageLayout>
     );
@@ -66,7 +54,7 @@ export default function ApplicationEditPage() {
 
   if (!EDITABLE_APPLICATION_STATUSES.includes(application.status)) {
     return (
-      <ApplicationPageLayout breadcrumbs={breadcrumbs}>
+      <ApplicationPageLayout>
         <div className="flex flex-col items-start gap-4">
           <h2 className="font-display-6 font-semibold !text-button-accent">
             {t("Edit application")}
@@ -85,7 +73,7 @@ export default function ApplicationEditPage() {
   return (
     <ApplicationProvider edit={{ application, trackingToken: token }}>
       <ApplyForm
-        breadcrumbs={breadcrumbs}
+       
         notice={
           application.status === "NEEDS_REVISION" && application.review_note ? (
             <section className="rounded-md border border-orange-200 bg-orange-50 p-4">

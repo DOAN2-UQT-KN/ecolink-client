@@ -22,10 +22,8 @@ import {
   MeetingPointStatusPill,
   MeetingPointVotesPopover,
 } from '@/modules/CampaignVerification';
-import { useRemaining } from '../_hooks/useCountdown';
-import { useMeetingPointVote } from '../_hooks/useMeetingPointVote';
+import { NotCleanForm, useMeetingPointVote, useRemaining } from '@/modules/MeetingPointVote';
 import { CANNOT_VOTE_LABEL, DECISION_LABEL, meetingPointCoords } from '../_services/verification.service';
-import { NotCleanForm } from './NotCleanForm';
 import { TrashPointItem } from './TrashPointItem';
 
 /**

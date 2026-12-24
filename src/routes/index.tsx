@@ -7,7 +7,6 @@ import MainLayout from "@/src/layouts/MainLayout";
 import AuthLayout from "@/src/layouts/AuthLayout";
 import AdminLayout from "@/src/layouts/AdminLayout";
 import MapsLayout from "@/src/layouts/MapsLayout";
-import ProfileLayout from "@/src/layouts/ProfileLayout";
 import NotFound from "@/src/pages/NotFound";
 import PageSuspense from "@/components/client/shared/PageSuspense";
 
@@ -55,11 +54,12 @@ export const router = createBrowserRouter([
           { path: "organizations/email-verified", element: lazyPage(() => import("@/app/(pages)/(main)/organizations/email-verified/page"), "organizations-email-verified") },
           { path: "organizations/me", element: lazyPage(() => import("@/app/(pages)/(main)/organizations/me/page"), "organizations-me") },
           { path: "organizations/:slug", element: lazyPage(() => import("@/app/(pages)/(main)/organizations/[id]/page"), "organization-detail") },
+          { path: "organizations/:slug/manage", element: <Navigate to="campaigns" replace /> },
+          { path: "organizations/:slug/manage/:tab", element: lazyPage(() => import("@/app/(pages)/(main)/organizations/[id]/manage/page"), "organization-hub") },
           { path: "sos/:id", element: lazyPage(() => import("@/app/(pages)/(main)/sos/[id]/page"), "sos-detail") },
           { path: "gifts", element: lazyPage(() => import("@/app/(pages)/(main)/gifts/page"), "gifts") },
           {
             path: "profile",
-            element: <ProfileLayout />,
             children: [
               { index: true, element: <Navigate to="/profile/account" replace /> },
               { path: "account", element: lazyPage(() => import("@/app/(pages)/(main)/profile/account/page"), "profile-account") },

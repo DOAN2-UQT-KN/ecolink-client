@@ -5,7 +5,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { REPORT_CATEGORIES } from '@/constants/reportVerification';
 import type { ReportCategory } from '@/apis/incident/models/verification';
 import { cn } from '@/libs/utils';
-import { IncidentFormValues } from '../_services/incident.service';
+import { IncidentFormValues } from '@/modules/ReportComposer';
 
 export interface CategoryOption {
   value: ReportCategory;

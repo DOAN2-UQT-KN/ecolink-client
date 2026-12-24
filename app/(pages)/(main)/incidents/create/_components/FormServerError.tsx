@@ -1,5 +1,5 @@
 import { useFormState } from 'react-hook-form';
-import { IncidentFormValues } from '../_services/incident.service';
+import { IncidentFormValues } from '@/modules/ReportComposer';
 
 /** Server error code in small print, for users to quote to support (specs/007 FR-015). */
 export function ErrorCode({ code }: { code?: string }) {
