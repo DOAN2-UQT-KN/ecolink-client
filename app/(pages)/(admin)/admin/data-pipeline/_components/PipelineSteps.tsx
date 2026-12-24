@@ -2,11 +2,12 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { TbChevronRight, TbExternalLink } from 'react-icons/tb';
 
+import type { ITrainingData } from '@/apis/training-data/models/trainingData';
 import { cn } from '@/libs/utils';
 import { PIPELINE_STEPS } from '../_constants/pipeline';
 
 /** The seven steps in a row; the selected one is explained below with a real example. */
-export function PipelineSteps() {
+export function PipelineSteps({ data }: { data: ITrainingData }) {
   const { t, i18n } = useTranslation();
   const [selectedId, setSelectedId] = useState(PIPELINE_STEPS[0].id);
   const index = PIPELINE_STEPS.findIndex((s) => s.id === selectedId);
@@ -32,7 +33,7 @@ export function PipelineSteps() {
                   {i + 1}. {t(s.title)}
                 </span>
                 <span>
-                  <span className="block text-xl font-semibold tabular-nums">{format(s.output)}</span>
+                  <span className="block text-xl font-semibold tabular-nums">{format(s.output(data))}</span>
                   <span className="block text-xs text-foreground-secondary">{t(s.outputLabel)}</span>
                 </span>
               </button>
