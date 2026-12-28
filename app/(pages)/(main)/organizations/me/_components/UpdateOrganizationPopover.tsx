@@ -108,8 +108,9 @@ const EditOrganizationFormBody = memo(function EditOrganizationFormBody({
             name: data.name.trim(),
             contact_email: data.contactEmail.trim(),
             description: data.description.trim() || undefined,
-            logo_url,
-            background_url,
+            logo_url: logo_url || undefined,
+            // The server takes a URL, or null for no background; "" is refused.
+            background_url: background_url || null,
           },
         });
       } finally {
