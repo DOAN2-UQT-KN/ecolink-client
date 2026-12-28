@@ -74,11 +74,10 @@ function dtoToUi(m: ChatMessageDto): UiMessage | null {
     if (m.role !== "user" && m.role !== "assistant") return null
     const raw = m.content ?? ""
     if (m.role === "assistant") {
-        return {
-            id: m.id,
-            role: m.role,
-            content: stripThinkingDisplay(raw),
-        }
+        const content = stripThinkingDisplay(raw)
+        // A turn that only called a tool is saved without text.
+        if (!content.trim()) return null
+        return { id: m.id, role: m.role, content }
     }
     if (raw.trimStart().startsWith(HIDDEN_MESSAGE_MARKER)) {
         // Hide user messages that are meant to be tool/UX glue (e.g. address submit).
