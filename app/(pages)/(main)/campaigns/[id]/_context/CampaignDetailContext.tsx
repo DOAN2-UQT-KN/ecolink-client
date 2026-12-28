@@ -3,8 +3,7 @@ import React, { createContext, ReactNode, useMemo } from 'react';
 import { useGetCampaignById } from '@/apis/campaign/getCampaignById';
 import type { ICampaign } from '@/apis/campaign/models/campaign';
 import { CAMPAIGN_REGISTRABLE_STATUSES } from '@/constants/campaignLifecycle';
-import { ADMIN_ROLE_ID } from '@/constants/roles';
-import useAuthStore from '@/stores/useAuthStore';
+import { useIsAdmin } from '@/hooks/useIsAdmin';
 
 interface CampaignDetailContextType {
   campaignId: string;
@@ -38,7 +37,7 @@ export function CampaignDetailProvider({
   const campaign = data?.data?.campaign;
 
   const canManageCampaign = Boolean(campaign?.can_manage_campaign);
-  const isPlatformAdmin = useAuthStore((s) => s.user?.roleId === ADMIN_ROLE_ID);
+  const isPlatformAdmin = useIsAdmin();
 
   const derived = useMemo(() => {
     if (!campaign) {
