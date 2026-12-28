@@ -8,8 +8,8 @@ import { cn } from '@/libs/utils';
 import useAuthStore from '@/stores/useAuthStore';
 import { clearAuthStorage } from '@/utils/logout';
 import { signOut } from '@/apis/auth/signOut';
-import { ADMIN_ROLE_ID } from '@/constants/roles';
 import { useActingIdentity } from '@/hooks/useActingIdentity';
+import { useIsAdmin } from '@/hooks/useIsAdmin';
 import showMessage, { MessageLevel, MessageType } from '@/utils/showMessage';
 import {
   DropdownMenu,
@@ -35,6 +35,7 @@ export default function Header() {
   const router = useRouter();
   const pathname = usePathname();
   const user = useAuthStore((s) => s.user);
+  const isAdmin = useIsAdmin();
   const setLogoutSuccess = useAuthStore((s) => s.setLogoutSuccess);
   const signedIn = useAuthStore((s) => s.has_hydrated && s.is_authenticated) && Boolean(user);
   const mode = getNavMode(pathname);
@@ -184,7 +185,7 @@ export default function Header() {
                 <span className="truncate">{user.name}</span>
                 <span className="truncate text-xs font-normal text-muted-foreground">{user.email}</span>
               </DropdownMenuLabel>
-              {user.roleId === ADMIN_ROLE_ID && (
+              {isAdmin && (
                 <DropdownMenuItem asChild>
                   <Link href="/admin">{t('Admin')}</Link>
                 </DropdownMenuItem>

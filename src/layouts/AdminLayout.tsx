@@ -1,6 +1,7 @@
 import { Navigate, Outlet, useLocation } from "react-router-dom";
 
 import { AdminShell } from "@/components/admin/layout/AdminShell";
+import { useIsAdmin } from "@/hooks/useIsAdmin";
 import useAuthStore from "@/stores/useAuthStore";
 
 /**
@@ -15,7 +16,7 @@ export default function AdminLayout() {
   const location = useLocation();
   const hasHydrated = useAuthStore((state) => state.has_hydrated);
   const isAuthenticated = useAuthStore((state) => state.is_authenticated);
-  // const roleId = useAuthStore((state) => state.user?.roleId);
+  const isAdmin = useIsAdmin();
 
   if (!hasHydrated) {
     return null;
@@ -28,9 +29,9 @@ export default function AdminLayout() {
     return <Navigate to={`/sign-in?redirect=${redirect}`} replace />;
   }
 
-  // if (roleId !== ADMIN_ROLE_ID) {
-  //   return <Navigate to="/" replace />;
-  // }
+  if (!isAdmin) {
+    return <Navigate to="/" replace />;
+  }
 
   return (
     <AdminShell>
