@@ -1,5 +1,6 @@
 import { memo, useCallback, useMemo, useState } from "react";
 import { Controller, useForm } from "react-hook-form";
+import { useQueryClient } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
 import {
@@ -41,6 +42,7 @@ const EditOrganizationFormBody = memo(function EditOrganizationFormBody({
   const { description: localizedDescription } = useLocalizedDisplay();
   const [isUploading, setIsUploading] = useState(false);
 
+  const queryClient = useQueryClient();
   const orgId = organization.id;
   const currentDescription = localizedDescription(organization);
 
@@ -75,6 +77,10 @@ const EditOrganizationFormBody = memo(function EditOrganizationFormBody({
 
   const { mutateAsync, isPending } = useUpdateOrganization({
     onSuccess: () => {
+      // Pages read the organization by slug; the account switcher and lists show its logo and name.
+      for (const key of ["organization-by-slug", "owned-organizations", "organizations", "my-organizations"]) {
+        void queryClient.invalidateQueries({ queryKey: [key] });
+      }
       onUpdated();
       onOpenChange(false);
     },
