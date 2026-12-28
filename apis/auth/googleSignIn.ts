@@ -35,11 +35,14 @@ export const getGoogleAuthorizationUrl = async (
 
 const STATE_KEY = "google_oauth_state";
 
-/** True when Google sent back the state this tab started with. Each state works once. */
-export const consumeGoogleState = (state: string | null): boolean => {
+/**
+ * The state this tab started with, or null when Google sent back another one. Each state
+ * works once. It is also the nonce inside the ID token, which the server checks.
+ */
+export const consumeGoogleState = (state: string | null): string | null => {
   const expected = sessionStorage.getItem(STATE_KEY);
   sessionStorage.removeItem(STATE_KEY);
-  return !!expected && expected === state;
+  return expected && expected === state ? expected : null;
 };
 
 /** Sends the browser to Google; used by both the sign-in and the sign-up page. */

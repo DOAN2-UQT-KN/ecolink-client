@@ -29,22 +29,28 @@ export default function GoogleCallbackView() {
       router.push("/sign-in");
     };
 
-    const code = searchParams.get("code");
+    // Google puts the token after "#", so it never reaches a server log; drop it from the
+    // address bar and the history as well.
+    const fragment = new URLSearchParams(window.location.hash.slice(1));
+    window.history.replaceState(null, "", window.location.pathname);
+
+    const idToken = fragment.get("id_token");
     const success = searchParams.get("success");
-    const error = searchParams.get("error");
+    const error = fragment.get("error") ?? searchParams.get("error");
 
     if (error) {
       fail();
       return;
     }
 
-    if (code) {
-      if (!consumeGoogleState(searchParams.get("state"))) {
+    if (idToken) {
+      const nonce = consumeGoogleState(fragment.get("state"));
+      if (!nonce) {
         fail();
         return;
       }
       try {
-        const res = await googleCallback(code);
+        const res = await googleCallback(idToken, nonce);
         handleSignInSuccess(res, router, "/");
       } catch {
         fail();
