@@ -65,7 +65,7 @@ const HeroSection = () => {
 
         <div className="flex flex-row gap-[10px]">
           <Button variant="green" onClick={() => router.push("/sign-up")}>{t("Join now")}</Button>
-          <Button variant="outlined-green" onClick={() => router.push("/campaigns")}>{t("Explore more")}</Button>
+          <Button variant="outlined-green" onClick={() => router.push("/risk-map")}>{t("Explore more")}</Button>
         </div>
       </motion.div>
 

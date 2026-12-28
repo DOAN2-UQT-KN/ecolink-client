@@ -5,6 +5,7 @@ import type { IIncident } from "@/apis/incident/models/incident";
 import { Button } from "@/components/client/shared/Button";
 import { ConfirmPopover } from "@/components/ui/ConfirmPopover";
 import type { VerificationOutcome } from "@/constants/reportVerification";
+import { useIsAdmin } from "@/hooks/useIsAdmin";
 import { useRouter } from "@/libs/router";
 
 /**
@@ -21,6 +22,7 @@ export default function VerificationActions({
   const { t } = useTranslation();
   const router = useRouter();
   const queryClient = useQueryClient();
+  const isAdmin = useIsAdmin();
 
   const { mutateAsync: deleteReport, isPending: deleting } = useDeleteReport({
     onSuccess: () => {
@@ -29,8 +31,8 @@ export default function VerificationActions({
     },
   });
 
-  // The server refuses edits on rejected reports; withdrawing a report a campaign already took is not offered.
-  const canWithdraw = outcome !== "rejected" && !incident.handled_by;
+  // The server refuses edits by admins and on rejected reports; withdrawing a report a campaign already took is not offered.
+  const canWithdraw = !isAdmin && outcome !== "rejected" && !incident.handled_by;
 
   const action =
     outcome === "rejected" ? (
