@@ -5,6 +5,8 @@ import {
   type DayButton,
   type Locale,
 } from "react-day-picker"
+import { useTranslation } from "react-i18next"
+import { enUS, vi } from "date-fns/locale"
 
 import { cn } from "@/libs/utils"
 import { Button, buttonVariants } from "@/components/ui/button"
@@ -16,13 +18,15 @@ function Calendar({
   showOutsideDays = true,
   captionLayout = "label",
   buttonVariant = "ghost",
-  locale,
+  locale: localeProp,
   formatters,
   components,
   ...props
 }: React.ComponentProps<typeof DayPicker> & {
   buttonVariant?: React.ComponentProps<typeof Button>["variant"]
 }) {
+  const { i18n } = useTranslation()
+  const locale = localeProp ?? (i18n.language?.startsWith("vi") ? vi : enUS)
   const defaultClassNames = getDefaultClassNames()
 
   return (
