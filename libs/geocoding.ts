@@ -55,13 +55,24 @@ export function parseForwardResult(data: GoongGeocodeResponse): ForwardGeocoding
   return { ok: true, lat, lng, displayName: first.formatted_address?.trim() ?? "" };
 }
 
+/**
+ * Without a Goong key, addresses come from OpenStreetMap. Its rules allow light use only and forbid
+ * lookups while typing, so there are no suggestions in this mode.
+ */
+const NOMINATIM_BASE = "https://nominatim.openstreetmap.org";
+const NOMINATIM_PARAMS = { format: "jsonv2", "accept-language": "vi" };
+
 /** Throws when the request fails; callers keep the form untouched. */
 export async function getAddressFromLatLng(
   lat: number,
   lng: number,
 ): Promise<ReverseGeocodingAddress> {
   if (!GOONG_API_KEY) {
-    throw new Error("Goong API key is not configured");
+    const params = new URLSearchParams({ ...NOMINATIM_PARAMS, lat: String(lat), lon: String(lng) });
+    const response = await fetch(`${NOMINATIM_BASE}/reverse?${params}`);
+    if (!response.ok) throw new Error("Reverse geocoding failed");
+    const place = (await response.json()) as { display_name?: string };
+    return { detailAddress: truncateDetailAddress(place.display_name?.trim() ?? "") || undefined };
   }
 
   const response = await fetch(
@@ -76,9 +87,16 @@ export async function getAddressFromLatLng(
 }
 
 export async function getLatLngFromAddress(query: string): Promise<ForwardGeocodingResult> {
-  if (!GOONG_API_KEY) return { ok: false, reason: "error" };
-
   try {
+    if (!GOONG_API_KEY) {
+      const params = new URLSearchParams({ ...NOMINATIM_PARAMS, q: query, countrycodes: "vn", limit: "1" });
+      const response = await fetch(`${NOMINATIM_BASE}/search?${params}`);
+      if (!response.ok) return { ok: false, reason: "error" };
+      const [place] = (await response.json()) as Array<{ lat: string; lon: string; display_name: string }>;
+      if (!place) return { ok: false, reason: "not_found" };
+      return { ok: true, lat: Number(place.lat), lng: Number(place.lon), displayName: place.display_name };
+    }
+
     const response = await fetch(
       `${GOONG_REST_BASE}/geocode?address=${encodeURIComponent(query)}&api_key=${encodeURIComponent(GOONG_API_KEY)}`,
     );
