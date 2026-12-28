@@ -128,6 +128,8 @@ export default function AiChatWidget({ aboveTabBar = false }: { aboveTabBar?: bo
     const abortRef = useRef<AbortController | null>(null)
     const conversationIdRef = useRef<string | null>(null)
     conversationIdRef.current = conversationId
+    /** Conversation already on screen; loading it again would wipe a reply in progress. */
+    const shownConversationIdRef = useRef<string | null>(null)
 
     const baseConfigured =
         typeof window !== "undefined" && isChatApiConfigured()
@@ -149,6 +151,7 @@ export default function AiChatWidget({ aboveTabBar = false }: { aboveTabBar?: bo
 
     useEffect(() => {
         if (!open || !conversationId || !accessToken || !baseConfigured) return
+        if (shownConversationIdRef.current === conversationId) return
         let cancelled = false
         ;(async () => {
             const loadId = conversationId
@@ -158,6 +161,7 @@ export default function AiChatWidget({ aboveTabBar = false }: { aboveTabBar?: bo
                 if (cancelled || conversationIdRef.current !== loadId) return
                 const ui = rows.map(dtoToUi).filter(Boolean) as UiMessage[]
                 setMessages(ui)
+                shownConversationIdRef.current = loadId
             } catch (e) {
                 if (cancelled || conversationIdRef.current !== loadId) return
                 const msg = e instanceof Error ? e.message : t("Failed to load chat")
@@ -187,6 +191,7 @@ export default function AiChatWidget({ aboveTabBar = false }: { aboveTabBar?: bo
 
     const persistConversationId = useCallback(
         (id: string | null) => {
+            shownConversationIdRef.current = id
             setConversationId(id)
             if (!userId) return
             try {
