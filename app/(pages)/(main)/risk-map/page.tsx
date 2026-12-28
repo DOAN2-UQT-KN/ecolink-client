@@ -7,7 +7,6 @@ import MapGL, {
   Source,
   type MapLayerMouseEvent,
   type MapRef,
-  type StyleSpecification,
 } from "react-map-gl/maplibre";
 import type { FeatureCollection, Polygon } from "geojson";
 import "maplibre-gl/dist/maplibre-gl.css";
@@ -18,23 +17,10 @@ import type { IRiskCell } from "@/apis/risk-site/models/riskSite";
 import { Button } from "@/components/client/shared/Button";
 import { haversineMeters, hasGeolocation } from "@/libs/geo";
 import type { LatLng } from "@/libs/geocoding";
-import { GOONG_STYLE_URL } from "@/libs/goong";
+import { MAP_STYLE } from "@/libs/goong";
 import { RiskPromptCard, isRiskPromptSnoozed } from "@/modules/RiskPromptCard";
 import useAuthStore from "@/stores/useAuthStore";
 
-/** Without a Goong key (local dev) fall back to plain OpenStreetMap tiles. */
-const OSM_STYLE: StyleSpecification = {
-  version: 8,
-  sources: {
-    osm: {
-      type: "raster",
-      tiles: ["https://tile.openstreetmap.org/{z}/{x}/{y}.png"],
-      tileSize: 256,
-      attribution: "© OpenStreetMap contributors",
-    },
-  },
-  layers: [{ id: "osm", type: "raster", source: "osm" }],
-};
 
 const HCM_CENTER: LatLng = { lat: 10.7769, lng: 106.7009 };
 const M_PER_DEG_LAT = 111_320;
@@ -132,7 +118,7 @@ export default function RiskMapPage() {
       <div className="relative h-[78vh] min-h-[480px] overflow-hidden rounded-[10px] border border-border">
         <MapGL
           ref={mapRef}
-          mapStyle={GOONG_STYLE_URL ?? OSM_STYLE}
+          mapStyle={MAP_STYLE}
           initialViewState={{ latitude: HCM_CENTER.lat, longitude: HCM_CENTER.lng, zoom: 11 }}
           style={{ width: "100%", height: "100%" }}
           interactiveLayerIds={[LAYER_CELLS]}

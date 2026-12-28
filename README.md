@@ -284,7 +284,7 @@ Open [http://localhost:3000](http://localhost:3000).
 | `VITE_API_URL`                  | Base URL for backend REST API calls (Axios and AI chat client). If omitted, the client falls back to `window.location.origin` in the browser. | `https://api.ecolink.id.vn/` |
 | `VITE_CLOUDINARY_CLOUD_NAME`    | Cloudinary cloud name for media uploads. Defaults to `"example"` in code when unset.                                                          | `dnh9aufsa`                  |
 | `VITE_CLOUDINARY_UPLOAD_PRESET` | Unsigned Cloudinary upload preset. Defaults to `"example"` in code when unset.                                                                | `ml_default`                 |
-| `VITE_GOONG_MAPTILES_KEY`       | Goong **Maptiles** key for map display. Without it every map shows "Map unavailable".                                                      | —                            |
+| `VITE_GOONG_MAPTILES_KEY`       | Goong **Maptiles** key for map display. Without it maps use plain OpenStreetMap tiles.                                                      | —                            |
 | `VITE_GOONG_API_KEY`            | Goong **API** (REST) key for geocoding. Without it address lookups fail and users type addresses by hand.                                    | —                            |
 
 All Vite environment variables must be prefixed with `VITE_` to be exposed to client code via `import.meta.env`.

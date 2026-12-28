@@ -7,12 +7,11 @@ import { Pill } from '@/components/ui/Pill';
 import type { SosType } from '@/apis/sos/models/sos';
 import { SOS_TYPE_META } from '@/constants/sos';
 import { SosTypeBadge } from '@/components/sos/SosTypeBadge';
-import { GOONG_STYLE_URL } from '@/libs/goong';
-import { MapUnavailable } from '@/modules/AddressMap';
+import { MAP_STYLE } from '@/libs/goong';
 
-// Vietnam geographic center
-const DEFAULT_CENTER = { latitude: 16.047, longitude: 108.206 };
-const DEFAULT_ZOOM = 6;
+// Ho Chi Minh City, the area the app serves
+const DEFAULT_CENTER = { latitude: 10.7769, longitude: 106.7009 };
+const DEFAULT_ZOOM = 10;
 
 // ─── SOS pulse keyframe (injected once) ───────────────────────────────────────
 const SOS_STYLE = `
@@ -223,18 +222,14 @@ const MapView = memo(function MapView({ markers, loading }: MapViewProps) {
       {loading && <LoadingToast />}
       {!loading && markers.length === 0 && <EmptyState />}
 
-      {GOONG_STYLE_URL ? (
-        <MapGL
-          mapStyle={GOONG_STYLE_URL}
-          initialViewState={{ ...DEFAULT_CENTER, zoom: DEFAULT_ZOOM }}
-          style={{ width: '100%', height: '100%' }}
-        >
-          <NavigationControl showCompass={false} />
-          <MarkerList markers={markers} />
-        </MapGL>
-      ) : (
-        <MapUnavailable />
-      )}
+      <MapGL
+        mapStyle={MAP_STYLE}
+        initialViewState={{ ...DEFAULT_CENTER, zoom: DEFAULT_ZOOM }}
+        style={{ width: '100%', height: '100%' }}
+      >
+        <NavigationControl showCompass={false} />
+        <MarkerList markers={markers} />
+      </MapGL>
     </div>
   );
 });

@@ -6,7 +6,6 @@ import MapGL, {
   Source,
   type MapLayerMouseEvent,
   type MapRef,
-  type StyleSpecification,
 } from "react-map-gl/maplibre";
 import type { FeatureCollection, Point, Polygon } from "geojson";
 import type { GeoJSONSource } from "maplibre-gl";
@@ -15,24 +14,10 @@ import "maplibre-gl/dist/maplibre-gl.css";
 import { useGetGridCells } from "@/apis/grid-cell/getGridCells";
 import type { IGridCell } from "@/apis/grid-cell/models/gridCell";
 import { Slider } from "@/components/ui/slider";
-import { GOONG_STYLE_URL } from "@/libs/goong";
+import { GOONG_STYLE_URL, MAP_STYLE } from "@/libs/goong";
 import { formattedDate } from "@/utils/formattedDate";
 import { GridCellDetailDialog } from "./GridCellDetailDialog";
 
-/** Without a Goong key (local dev) fall back to plain OpenStreetMap tiles. */
-const OSM_STYLE: StyleSpecification = {
-  version: 8,
-  glyphs: "https://demotiles.maplibre.org/font/{fontstack}/{range}.pbf",
-  sources: {
-    osm: {
-      type: "raster",
-      tiles: ["https://tile.openstreetmap.org/{z}/{x}/{y}.png"],
-      tileSize: 256,
-      attribution: "© OpenStreetMap contributors",
-    },
-  },
-  layers: [{ id: "osm", type: "raster", source: "osm" }],
-};
 
 // Font names must exist in the style's glyph server.
 const TEXT_FONT = GOONG_STYLE_URL ? ["Roboto Regular"] : ["Open Sans Regular"];
@@ -221,7 +206,7 @@ export function GridCellMap() {
       <div className="relative h-[560px] overflow-hidden rounded-[10px] border border-border">
         <MapGL
           ref={mapRef}
-          mapStyle={GOONG_STYLE_URL ?? OSM_STYLE}
+          mapStyle={MAP_STYLE}
           initialViewState={{ longitude: 0, latitude: 20, zoom: 1.5 }}
           style={{ width: "100%", height: "100%" }}
           interactiveLayerIds={[LAYER_CLUSTERS, LAYER_POINTS, LAYER_SQUARES]}

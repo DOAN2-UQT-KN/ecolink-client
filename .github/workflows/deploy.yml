@@ -41,6 +41,8 @@ jobs:
           VITE_API_URL: ${{ env.VITE_API_URL }}
           VITE_CLOUDINARY_CLOUD_NAME: ${{ secrets.VITE_CLOUDINARY_CLOUD_NAME }}
           VITE_CLOUDINARY_UPLOAD_PRESET: ${{ secrets.VITE_CLOUDINARY_UPLOAD_PRESET }}
+          VITE_GOONG_MAPTILES_KEY: ${{ secrets.VITE_GOONG_MAPTILES_KEY }}
+          VITE_GOONG_API_KEY: ${{ secrets.VITE_GOONG_API_KEY }}
         run: npm run build
 
       - name: Set image tag
@@ -72,6 +74,8 @@ jobs:
             VITE_API_URL=${{ env.VITE_API_URL }}
             VITE_CLOUDINARY_CLOUD_NAME=${{ secrets.VITE_CLOUDINARY_CLOUD_NAME }}
             VITE_CLOUDINARY_UPLOAD_PRESET=${{ secrets.VITE_CLOUDINARY_UPLOAD_PRESET }}
+            VITE_GOONG_MAPTILES_KEY=${{ secrets.VITE_GOONG_MAPTILES_KEY }}
+            VITE_GOONG_API_KEY=${{ secrets.VITE_GOONG_API_KEY }}
           tags: |
             ${{ env.DOCKER_IMAGE }}:${{ steps.vars.outputs.IMAGE_TAG }}
             ${{ env.DOCKER_IMAGE }}:latest
