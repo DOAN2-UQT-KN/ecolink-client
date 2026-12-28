@@ -1,22 +1,16 @@
 import { memo, useContext, useMemo, useCallback } from "react";
 
 import { DataTable, ColumnType } from "@/components/client/shared/DataTable";
-import { MoreHorizontal, User } from "lucide-react";
-import { Button } from "@/components/client/shared/Button";
+import { User } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { IncidentMeContext } from "../_context/IncidentMeContext";
 import { IIncident } from "@/apis/incident/models/incident";
 import Image from "@/components/ui/AppImage";
 import { Image as AntdImage } from "antd";
 import { useRouter } from "@/libs/router";
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuTrigger,
-} from "@/components/client/shared/DropdownMenu";
 
 import AddressDisplay from "./AddressDisplay";
+import WithdrawReportButton from "./WithdrawReportButton";
 
 import { StatusTag } from "@/components/ui/StatusTag";
 import { RichTextContent } from "@/components/ui/RichTextContent";
@@ -96,7 +90,7 @@ const DataTableComponent = memo(function DataTableComponent() {
         title: t("Severity"),
         key: "severity_level",
         render: (_, record) => <SeverityCell value={record.severity_level} />,
-        width: 130,
+        width: 170,
       },
       {
         title: t("Condition"),
@@ -232,38 +226,8 @@ const DataTableComponent = memo(function DataTableComponent() {
       {
         title: t("Action"),
         key: "actions",
-        render: (_, _record) => (
-          <div
-            className="flex justify-end"
-            onClick={(e) => e.stopPropagation()}
-            onPointerDown={(e) => e.stopPropagation()}
-            role="presentation"
-          >
-            <DropdownMenu>
-              <DropdownMenuTrigger asChild>
-                <Button
-                  variant="outlined-brown"
-                  size="small"
-                  className="h-8 w-8 p-0 border-none bg-transparent hover:bg-muted shadow-none group"
-                >
-                  <MoreHorizontal className="h-4 w-4 text-muted-foreground group-hover:text-foreground transition-colors" />
-                </Button>
-              </DropdownMenuTrigger>
-              <DropdownMenuContent align="end" className="w-[160px]">
-                <DropdownMenuItem className="text-xs cursor-pointer">
-                  {t("View Details")}
-                </DropdownMenuItem>
-                <DropdownMenuItem className="text-xs cursor-pointer">
-                  {t("Edit Report")}
-                </DropdownMenuItem>
-                <DropdownMenuItem className="text-xs cursor-pointer text-destructive focus:text-destructive">
-                  {t("Delete Report")}
-                </DropdownMenuItem>
-              </DropdownMenuContent>
-            </DropdownMenu>
-          </div>
-        ),
-        width: 80,
+        render: (_, record) => <WithdrawReportButton report={record} />,
+        width: 150,
       },
     ],
     [t, i18n.language],

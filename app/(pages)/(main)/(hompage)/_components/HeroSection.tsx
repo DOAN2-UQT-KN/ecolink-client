@@ -4,9 +4,11 @@ import { Pill } from "@/components/ui/Pill";
 import Image from "@/components/ui/AppImage";
 import { useTranslation } from "react-i18next";
 import { motion } from "framer-motion";
+import { useRouter } from "@/libs/router";
 
 const HeroSection = () => {
   const { t } = useTranslation();
+  const router = useRouter();
 
   const containerVariants = {
     hidden: { opacity: 0 },
@@ -62,8 +64,8 @@ const HeroSection = () => {
         </p>
 
         <div className="flex flex-row gap-[10px]">
-          <Button variant="green">{t("Join now")}</Button>
-          <Button variant="outlined-green">{t("Explore more")}</Button>
+          <Button variant="green" onClick={() => router.push("/sign-up")}>{t("Join now")}</Button>
+          <Button variant="outlined-green" onClick={() => router.push("/campaigns")}>{t("Explore more")}</Button>
         </div>
       </motion.div>
 
