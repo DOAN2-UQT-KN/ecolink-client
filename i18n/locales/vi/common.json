@@ -2790,5 +2790,8 @@
   "Select gender...": "Chọn giới tính...",
   "Select condition": "Chọn tình trạng",
   "All Conditions": "Tất cả tình trạng",
-  "Another owner confirmed from the same IP within 5 minutes.": "Một owner khác đã xác nhận từ cùng địa chỉ IP trong vòng 5 phút."
+  "Another owner confirmed from the same IP within 5 minutes.": "Một owner khác đã xác nhận từ cùng địa chỉ IP trong vòng 5 phút.",
+  "No organizations available for the current filters.": "Không có tổ chức nào khớp với bộ lọc hiện tại.",
+  "No applications found": "Không tìm thấy hồ sơ nào",
+  "No applications match the current filters.": "Không có hồ sơ nào khớp với bộ lọc hiện tại."
 }

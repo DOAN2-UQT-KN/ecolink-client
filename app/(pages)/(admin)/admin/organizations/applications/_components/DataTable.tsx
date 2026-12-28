@@ -157,8 +157,8 @@ export function DataTable() {
         data={applications}
         loading={loading}
         rowKey="id"
-        emptyTitle="No applications found"
-        emptyDescription="No applications match the current filters."
+        emptyTitle={t("No applications found")}
+        emptyDescription={t("No applications match the current filters.")}
         pagination={{
           page: pagination.current,
           pageSize: pagination.pageSize,

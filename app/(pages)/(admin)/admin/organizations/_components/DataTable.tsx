@@ -257,8 +257,8 @@ export function DataTable() {
       data={organizations}
       loading={loading}
       rowKey="id"
-      emptyTitle="No organizations found"
-      emptyDescription="No organizations available for the current filters."
+      emptyTitle={t('No organizations found')}
+      emptyDescription={t('No organizations available for the current filters.')}
       onRowClick={handleRowClick}
       pagination={{
         page: pagination.current,

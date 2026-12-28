@@ -2790,5 +2790,8 @@
   "Select gender...": "Select gender...",
   "Select condition": "Select condition",
   "All Conditions": "All Conditions",
-  "Another owner confirmed from the same IP within 5 minutes.": "Another owner confirmed from the same IP within 5 minutes."
+  "Another owner confirmed from the same IP within 5 minutes.": "Another owner confirmed from the same IP within 5 minutes.",
+  "No organizations available for the current filters.": "No organizations available for the current filters.",
+  "No applications found": "No applications found",
+  "No applications match the current filters.": "No applications match the current filters."
 }

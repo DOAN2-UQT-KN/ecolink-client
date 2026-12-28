@@ -24,6 +24,9 @@ export async function getCroppedImageBlob(
   canvas.width = pixelCrop.width;
   canvas.height = pixelCrop.height;
 
+  // JPEG has no transparency: without this, transparent areas turn black.
+  ctx.fillStyle = "#fff";
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
   ctx.drawImage(
     image,
     pixelCrop.x,
