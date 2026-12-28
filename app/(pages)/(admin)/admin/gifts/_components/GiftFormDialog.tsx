@@ -79,14 +79,12 @@ export function GiftFormDialog({ mode, gift, open, onOpenChange }: GiftFormDialo
 
     let resolvedImageUrl = '';
     try {
-      if (mode === 'edit' && gift && !hasNewImage) {
-        resolvedImageUrl = gift.mediaId ?? '';
-      } else if (hasNewImage) {
+      if (hasNewImage) {
         resolvedImageUrl = await uploadToCloudinary(data.giftImage);
         if (!resolvedImageUrl) {
           throw new Error('Missing image URL');
         }
-      } else {
+      } else if (mode === 'create') {
         showMessage({
           type: MessageType.Toast,
           level: MessageLevel.Error,
@@ -120,7 +118,8 @@ export function GiftFormDialog({ mode, gift, open, onOpenChange }: GiftFormDialo
         id: gift.id,
         data: {
           name: data.name.trim(),
-          imageUrl: resolvedImageUrl,
+          // Left out, the server keeps the current image.
+          ...(resolvedImageUrl ? { imageUrl: resolvedImageUrl } : {}),
           description: data.description.trim(),
           greenPoints: gp,
           isActive: data.isActive,
@@ -136,15 +135,13 @@ export function GiftFormDialog({ mode, gift, open, onOpenChange }: GiftFormDialo
   const giftImage = watch('giftImage');
   const hasNewImage = isBlobLike(giftImage) || giftImage?.constructor?.name === 'File';
   const isEditMode = mode === 'edit' && Boolean(gift);
-  const isInactiveGift = isEditMode && gift?.isActive === false;
-  const formDisabled = busy || isInactiveGift;
   const imageOk = mode === 'edit' && gift ? true : hasNewImage;
 
   const canSubmit =
     form.watch('name').trim().length > 0 &&
     form.watch('description').trim().length > 0 &&
     imageOk &&
-    !formDisabled;
+    !busy;
 
   return (
     <Dialog
@@ -181,7 +178,7 @@ export function GiftFormDialog({ mode, gift, open, onOpenChange }: GiftFormDialo
               <Input
                 {...register('name', { required: true })}
                 className="h-10 !border !border-zinc-300"
-                disabled={formDisabled}
+                disabled={busy}
               />
             </Field>
 
@@ -189,7 +186,7 @@ export function GiftFormDialog({ mode, gift, open, onOpenChange }: GiftFormDialo
               control={form.control}
               name="giftImage"
               label={t('Gift image')}
-              disabled={formDisabled}
+              disabled={busy}
               isDark={isDark}
               helperText={
                 mode === 'edit' && gift && !hasNewImage
@@ -204,7 +201,7 @@ export function GiftFormDialog({ mode, gift, open, onOpenChange }: GiftFormDialo
                 {...register('description', { required: true })}
                 rows={4}
                 className={cn(isDark && 'border-zinc-700 bg-zinc-800 text-zinc-100')}
-                disabled={formDisabled}
+                disabled={busy}
               />
             </Field>
 
@@ -215,7 +212,7 @@ export function GiftFormDialog({ mode, gift, open, onOpenChange }: GiftFormDialo
                 min={0}
                 {...register('greenPoints')}
                 className="h-10 !border !border-zinc-300"
-                disabled={formDisabled}
+                disabled={busy}
               />
             </Field>
 
@@ -227,7 +224,7 @@ export function GiftFormDialog({ mode, gift, open, onOpenChange }: GiftFormDialo
                   // value={gift?.isActive ? 'active' : 'inactive'}
                   value={form.watch('isActive') ? 'active' : 'inactive'}
                   onValueChange={(value) => setValue('isActive', value === 'active')}
-                  disabled={formDisabled}
+                  disabled={busy}
                 >
                   <SelectTrigger className="h-10 !border !border-zinc-300">
                     <SelectValue />
