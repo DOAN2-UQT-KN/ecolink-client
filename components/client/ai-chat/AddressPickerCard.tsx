@@ -1,5 +1,5 @@
 import dynamic from "@/libs/dynamic"
-import { memo, useCallback, useEffect, useMemo, useRef, useState } from "react"
+import { memo, useCallback, useEffect, useRef, useState } from "react"
 import {
     getAddressFromLatLng,
     reverseCacheKey,
@@ -75,17 +75,17 @@ const AddressPickerCard = memo(function AddressPickerCard({ disabled, onSubmit }
         }
     }, [position])
 
-    const canSubmit = useMemo(() => !!detailAddress.trim(), [detailAddress])
+    const canSubmit = !!position && !!detailAddress.trim()
 
     const submit = useCallback(() => {
         const addr = detailAddress.trim()
-        if (!addr) return
+        if (!addr || !position) return
         onSubmit({
             detailAddress: addr,
-            latitude: position?.lat,
-            longitude: position?.lng,
+            latitude: position.lat,
+            longitude: position.lng,
         })
-    }, [detailAddress, onSubmit, position?.lat, position?.lng])
+    }, [detailAddress, onSubmit, position])
 
     return (
         <div className="mt-2 w-full rounded-xl border border-border bg-background/60 p-3">
