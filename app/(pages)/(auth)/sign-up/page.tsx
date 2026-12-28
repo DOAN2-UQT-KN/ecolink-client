@@ -9,12 +9,14 @@ import { useForm } from "react-hook-form";
 import { Checkbox } from "@/components/ui/checkbox";
 import { HiEye, HiEyeOff } from "react-icons/hi";
 import { useSignUp } from "@/apis/auth/signUp";
+import { useStartGoogleSignIn } from "@/apis/auth/googleSignIn";
 
 import { ISignUpFormValues } from "./_services/auth.service";
 
 export default function SignUp() {
   const { t } = useTranslation();
   const router = useRouter();
+  const startGoogleSignIn = useStartGoogleSignIn();
   const [isAgreed, setIsAgreed] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
 
@@ -178,7 +180,11 @@ export default function SignUp() {
             <div className="flex-1 lg:w-[133px] h-[1px] bg-background-tertiary"></div>
           </div>
 
-          <Button variant="outlined-green" className="w-full h-[60px]">
+          <Button
+            variant="outlined-green"
+            className="w-full h-[60px]"
+            onClick={startGoogleSignIn}
+          >
             <div className="flex flex-row items-center gap-[10px]">
               <Image src="/google.png" alt={t("google")} width={25} height={25} />
               <span className="!font-medium !font-display-3 px-2">
