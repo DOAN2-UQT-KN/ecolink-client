@@ -67,7 +67,7 @@ export function TrainingRuns({ baselineAuc, formatAuc }: TrainingRunsProps) {
         <div>
           <h2 className="font-semibold">{t('Train the model')}</h2>
           <p className="text-sm text-foreground-secondary">
-            {t('Training uses the data in the database, runs on GitHub Actions and takes about 5 minutes.')}
+            {t('Training uses the data in the database, runs on AWS Fargate and takes a few minutes.')}
           </p>
           <p id="training-status" role="status" className="mt-2 text-sm font-medium">
             {t(getMessage())}
