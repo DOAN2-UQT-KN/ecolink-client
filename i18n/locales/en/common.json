@@ -2722,7 +2722,7 @@
   "The best AUC is 0.57 (0.5 is guessing), so the forecast only suggests where to check.": "The best AUC is 0.57 (0.5 is guessing), so the forecast only suggests where to check.",
   "Running total, merged within 250 m. The last round adds far fewer points: the news is almost used up.": "Running total, merged within 250 m. The last round adds far fewer points: the news is almost used up.",
   "Train the model": "Train the model",
-  "Training uses the data in the database, runs on GitHub Actions and takes about 5 minutes.": "Training uses the data in the database, runs on GitHub Actions and takes about 5 minutes.",
+  "Training uses the data in the database, runs on AWS Fargate and takes a few minutes.": "Training uses the data in the database, runs on AWS Fargate and takes a few minutes.",
   "Train": "Train",
   "Training started": "Training started",
   "Could not load the training runs.": "Could not load the training runs.",

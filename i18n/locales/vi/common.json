@@ -2722,7 +2722,7 @@
   "The best AUC is 0.57 (0.5 is guessing), so the forecast only suggests where to check.": "AUC cao nhất là 0,57 (0,5 là đoán mò), nên dự báo chỉ gợi ý nơi cần kiểm tra.",
   "Running total, merged within 250 m. The last round adds far fewer points: the news is almost used up.": "Tổng cộng dồn, gộp trong 250 m. Vòng cuối thêm được ít hơn hẳn: nguồn báo chí đã gần cạn.",
   "Train the model": "Train mô hình",
-  "Training uses the data in the database, runs on GitHub Actions and takes about 5 minutes.": "Train bằng dữ liệu trong database, chạy trên GitHub Actions, mất khoảng 5 phút.",
+  "Training uses the data in the database, runs on AWS Fargate and takes a few minutes.": "Train bằng dữ liệu trong database, chạy trên AWS Fargate, mất vài phút.",
   "Train": "Train",
   "Training started": "Đã bắt đầu train",
   "Could not load the training runs.": "Không tải được danh sách lần train.",
