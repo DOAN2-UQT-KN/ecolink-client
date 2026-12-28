@@ -2782,5 +2782,12 @@
   "Could not remove the API key. Please try again.": "Could not remove the API key. Please try again.",
   "Could not run the check. Please try again.": "Could not run the check. Please try again.",
   "Could not change the AI provider. Please try again.": "Could not change the AI provider. Please try again.",
-  "This provider is in use and would have no key left. Switch to the other one first.": "This provider is in use and would have no key left. Switch to the other one first."
+  "This provider is in use and would have no key left. Switch to the other one first.": "This provider is in use and would have no key left. Switch to the other one first.",
+  "Failed to update profile": "Failed to update profile",
+  "Enter your name...": "Enter your name...",
+  "Phone number must be at most 20 characters": "Phone number must be at most 20 characters",
+  "Select gender...": "Select gender...",
+  "Select condition": "Select condition",
+  "All Conditions": "All Conditions",
+  "Another owner confirmed from the same IP within 5 minutes.": "Another owner confirmed from the same IP within 5 minutes."
 }

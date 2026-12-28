@@ -2782,5 +2782,12 @@
   "Could not remove the API key. Please try again.": "Không xóa được API key. Vui lòng thử lại.",
   "Could not run the check. Please try again.": "Không kiểm tra được. Vui lòng thử lại.",
   "Could not change the AI provider. Please try again.": "Không đổi được nhà cung cấp AI. Vui lòng thử lại.",
-  "This provider is in use and would have no key left. Switch to the other one first.": "Nhà cung cấp này đang được dùng và sẽ không còn key nào. Hãy chuyển sang nhà cung cấp kia trước."
+  "This provider is in use and would have no key left. Switch to the other one first.": "Nhà cung cấp này đang được dùng và sẽ không còn key nào. Hãy chuyển sang nhà cung cấp kia trước.",
+  "Failed to update profile": "Không cập nhật được hồ sơ",
+  "Enter your name...": "Nhập tên của bạn...",
+  "Phone number must be at most 20 characters": "Số điện thoại tối đa 20 ký tự",
+  "Select gender...": "Chọn giới tính...",
+  "Select condition": "Chọn tình trạng",
+  "All Conditions": "Tất cả tình trạng",
+  "Another owner confirmed from the same IP within 5 minutes.": "Một owner khác đã xác nhận từ cùng địa chỉ IP trong vòng 5 phút."
 }
