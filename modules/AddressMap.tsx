@@ -8,7 +8,7 @@ import MapGL, {
   type MapRef,
 } from 'react-map-gl/maplibre';
 import 'maplibre-gl/dist/maplibre-gl.css';
-import { GOONG_STYLE_URL } from '@/libs/goong';
+import { MAP_STYLE } from '@/libs/goong';
 import type { LatLng } from '@/libs/geocoding';
 
 const DEFAULT_CENTER: LatLng = { lat: 10.7769, lng: 106.7009 };
@@ -34,7 +34,7 @@ const PIN_SVG = (
   </svg>
 );
 
-export const MapUnavailable = memo(function MapUnavailable() {
+const MapUnavailable = memo(function MapUnavailable() {
   const { t } = useTranslation();
   return (
     <div
@@ -67,14 +67,14 @@ const AddressMap = memo(function AddressMap({ position, setPosition, popupText }
     map.flyTo({ center: [lng, lat], zoom: Math.max(map.getZoom(), 14), duration: 600 });
   }, [lat, lng]);
 
-  if (!GOONG_STYLE_URL || failed) return <MapUnavailable />;
+  if (failed) return <MapUnavailable />;
 
   const center = position ?? DEFAULT_CENTER;
 
   return (
     <MapGL
       ref={mapRef}
-      mapStyle={GOONG_STYLE_URL}
+      mapStyle={MAP_STYLE}
       initialViewState={{ latitude: center.lat, longitude: center.lng, zoom: DEFAULT_ZOOM }}
       style={{ width: '100%', height: '100%' }}
       onClick={(e: MapLayerMouseEvent) => setPosition({ lat: e.lngLat.lat, lng: e.lngLat.lng })}
