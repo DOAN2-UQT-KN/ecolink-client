@@ -8,6 +8,7 @@ import React, {
   useRef,
   useState,
 } from 'react';
+import { useTranslation } from 'react-i18next';
 import type { Descendant, Element as SlateElement, Text as SlateText } from 'slate';
 import { parseRichTextValue } from '@/components/ui/richTextValue';
 
@@ -128,10 +129,11 @@ export function RichTextContent({
   value,
   className,
   maxLines,
-  showMoreLabel = 'Show more',
-  showLessLabel = 'Show less',
+  showMoreLabel,
+  showLessLabel,
   emptyFallback = null,
 }: RichTextContentProps) {
+  const { t } = useTranslation();
   const [expanded, setExpanded] = useState(false);
   const bodyRef = useRef<HTMLDivElement>(null);
   const [clamped, setClamped] = useState(false);
@@ -205,7 +207,7 @@ export function RichTextContent({
           aria-expanded={expanded}
           aria-controls={contentId}
         >
-          {expanded ? showLessLabel : showMoreLabel}
+          {expanded ? (showLessLabel ?? t('Show less')) : (showMoreLabel ?? t('Show more'))}
         </button>
       ) : null}
     </div>
