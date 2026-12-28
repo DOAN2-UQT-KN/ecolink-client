@@ -39,17 +39,17 @@ export default function SummaryCampaignCard({
       onClick={() => {
         router.push(`/campaigns/${campaign.id}`);
       }}
-      className="rounded-xl border border-[rgba(136,122,71,0.35)] bg-white/60 p-6 shadow-sm flex flex-row gap-5 items-center"
+      className="rounded-xl border border-[rgba(136,122,71,0.35)] bg-white/60 p-4 md:p-6 shadow-sm flex flex-col md:flex-row gap-5 items-center"
     >
       <Image
         src={campaign.banner ?? '/banner-default.jpg'}
         alt={displayTitle}
-        className="w-[300px] h-[300px] rounded-lg object-cover"
+        className="w-full h-[200px] md:w-[300px] md:h-[300px] rounded-lg object-cover"
         width={300}
         height={300}
       />
 
-      <div className="space-y-5 flex flex-col w-[calc(100%-300px)]">
+      <div className="space-y-5 flex flex-col w-full md:w-[calc(100%-300px)]">
         <div className="flex flex-row items-center justify-between w-full">
           <div className="flex flex-row items-center gap-2">
             <Pill tone="green">
@@ -67,7 +67,7 @@ export default function SummaryCampaignCard({
         </div>
 
         <div className="flex flex-col gap-1 w-full">
-          <div className="flex flex-row items-center gap-3 w-full">
+          <div className="flex flex-row flex-wrap items-center gap-x-3 gap-y-1 w-full">
             <h3 className="font-semibold text-button-accent font-display-6">{displayTitle}</h3>
             {campaign.status != null ? (
               <div onClick={(e) => e.stopPropagation()}>
