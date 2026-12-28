@@ -1,12 +1,16 @@
+import { useTranslation } from "react-i18next";
 import { useEffect, useCallback, useRef } from "react";
 import { useRouter, useSearchParams } from "@/libs/router";
 import PageSuspense from "@/components/client/shared/PageSuspense";
 import { getMe } from "@/apis/auth/getMe";
 import { googleCallback } from "@/apis/auth/googleCallback";
+import { consumeGoogleState } from "@/apis/auth/googleSignIn";
+import showMessage, { MessageLevel } from "@/utils/showMessage";
 import useAuthStore from "@/stores/useAuthStore";
 import { handleSignInSuccess } from "@/app/(pages)/(auth)/sign-in/_services/auth.service";
 
 export default function GoogleCallbackView() {
+  const { t } = useTranslation();
   const router = useRouter();
   const searchParams = useSearchParams();
   const handledRef = useRef(false);
@@ -17,21 +21,33 @@ export default function GoogleCallbackView() {
     }
     handledRef.current = true;
 
+    const fail = () => {
+      showMessage({
+        level: MessageLevel.Error,
+        title: t("Could not sign in with Google. Please try again."),
+      });
+      router.push("/sign-in");
+    };
+
     const code = searchParams.get("code");
     const success = searchParams.get("success");
     const error = searchParams.get("error");
 
     if (error) {
-      router.push(`/sign-in?error=${error}`);
+      fail();
       return;
     }
 
     if (code) {
+      if (!consumeGoogleState(searchParams.get("state"))) {
+        fail();
+        return;
+      }
       try {
         const res = await googleCallback(code);
         handleSignInSuccess(res, router, "/");
       } catch {
-        router.push("/sign-in?error=google_oauth_failed");
+        fail();
       }
       return;
     }
@@ -50,8 +66,8 @@ export default function GoogleCallbackView() {
       return;
     }
 
-    router.push("/sign-in?error=google_oauth_failed");
-  }, [searchParams, router]);
+    fail();
+  }, [searchParams, router, t]);
 
   useEffect(() => {
     handleCallback();

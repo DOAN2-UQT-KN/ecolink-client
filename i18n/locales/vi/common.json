@@ -114,6 +114,7 @@
   "Sign up with email": "Đăng ký bằng email",
   "Don't have an account?": "Chưa có tài khoản?",
   "Sign in with Google": "Đăng nhập bằng Google",
+  "Could not sign in with Google. Please try again.": "Không đăng nhập được bằng Google. Vui lòng thử lại.",
   "Report Trash": "Báo cáo sự cố",
   "Invalid Reset Token": "Token đặt lại mật khẩu không hợp lệ",
   "The password reset link is invalid or has expired.": "Liên kết đặt lại mật khẩu không hợp lệ hoặc đã hết hạn.",

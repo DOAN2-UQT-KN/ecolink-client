@@ -434,6 +434,7 @@
   "Join us today": "Join us today",
   "Sign up with email": "Sign up with email",
   "Sign in with Google": "Sign in with Google",
+  "Could not sign in with Google. Please try again.": "Could not sign in with Google. Please try again.",
   "Report Trash": "Report Trash",
   "Invalid Reset Token": "Invalid Reset Token",
   "The password reset link is invalid or has expired.": "The password reset link is invalid or has expired.",

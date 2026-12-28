@@ -12,7 +12,7 @@ import {
   ISignInFormValues,
   handleSignInSuccess,
 } from "../_services/auth.service";
-import { getGoogleAuthorizationUrl } from "@/apis/auth/googleSignIn";
+import { useStartGoogleSignIn } from "@/apis/auth/googleSignIn";
 import { useResendActivation } from "@/apis/auth/activateAccount";
 
 type SignInFormProps = {
@@ -22,6 +22,7 @@ type SignInFormProps = {
 export default function SignInForm({ redirect }: SignInFormProps) {
   const { t } = useTranslation();
   const router = useRouter();
+  const startGoogleSignIn = useStartGoogleSignIn();
   const [showPassword, setShowPassword] = useState(false);
 
   // Set when the account exists but was never activated (created for an approved
@@ -186,14 +187,7 @@ export default function SignInForm({ redirect }: SignInFormProps) {
           <Button
             variant="outlined-green"
             className="w-full h-[60px]"
-            onClick={async () => {
-              try {
-                const response = await getGoogleAuthorizationUrl();
-                window.location.href = response.data.authorizationUrl;
-              } catch {
-                router.push("/sign-in?error=google_oauth_failed");
-              }
-            }}
+            onClick={startGoogleSignIn}
           >
             <div className="flex flex-row items-center gap-[10px]">
               <Image src="/google.png" alt={t("google")} width={25} height={25} />
