@@ -3,6 +3,7 @@ import Logo from "./Logo";
 import { useTranslation } from "react-i18next";
 import { FaInstagram } from "react-icons/fa";
 import { HiOutlinePhone, HiOutlineMail } from "react-icons/hi";
+import { Link } from "@/libs/router";
 import { Divider } from "../shared/Divider";
 
 const Footer = () => {
@@ -19,6 +20,14 @@ const Footer = () => {
       <span className="text-center font-display-1 text-foreground-tertiary">
         {t("© 2026 EcoLink. All rights reserved.")}
       </span>
+      <div className="flex flex-row items-center justify-center gap-4 font-display-1 text-foreground-tertiary">
+        <Link href="/privacy" className="underline">
+          {t("Privacy Policy")}
+        </Link>
+        <Link href="/terms" className="underline">
+          {t("Terms of Service")}
+        </Link>
+      </div>
       <div className="flex flex-row items-center justify-center gap-[8px] text-foreground-tertiary">
         <FaInstagram size={24} />
         <HiOutlineMail size={28} />

@@ -1,7 +1,7 @@
 import { Button } from "@/components/client/shared/Button";
 import Image from "@/components/ui/AppImage";
 import { Trans, useTranslation } from "react-i18next";
-import { useRouter } from "@/libs/router";
+import { Link, useRouter } from "@/libs/router";
 import { useState } from "react";
 import { Field, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
@@ -157,7 +157,10 @@ export default function SignUp() {
               <Trans
                 ns="common"
                 i18nKey="agreeSignUp"
-                components={[<span key="0" className="underline" />]}
+                components={[
+                  <Link key="0" href="/terms" target="_blank" className="underline" />,
+                  <Link key="1" href="/privacy" target="_blank" className="underline" />,
+                ]}
               />
             </span>
           </div>

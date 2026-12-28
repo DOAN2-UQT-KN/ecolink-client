@@ -70,6 +70,8 @@ export const router = createBrowserRouter([
             ],
           },
           { path: "risk-map", element: lazyPage(() => import("@/app/(pages)/(main)/risk-map/page"), "risk-map") },
+          { path: "privacy", element: lazyPage(() => import("@/app/(pages)/(main)/privacy/page"), "privacy") },
+          { path: "terms", element: lazyPage(() => import("@/app/(pages)/(main)/terms/page"), "terms") },
           { path: "*", element: <NotFound /> },
         ],
       },
