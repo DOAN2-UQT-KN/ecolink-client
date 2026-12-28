@@ -1,9 +1,11 @@
 import { Button } from "@/components/client/shared/Button";
 import { Trans, useTranslation } from "react-i18next";
 import { motion } from "framer-motion";
+import { useRouter } from "@/libs/router";
 
 const CallToAction = () => {
   const { t } = useTranslation("common");
+  const router = useRouter();
 
   return (
     <motion.section
@@ -40,7 +42,7 @@ const CallToAction = () => {
         </span>
       </p>
 
-      <Button variant="green">{t("Join EcoLink")}</Button>
+      <Button variant="green" onClick={() => router.push("/sign-up")}>{t("Join EcoLink")}</Button>
     </motion.section>
   );
 };
